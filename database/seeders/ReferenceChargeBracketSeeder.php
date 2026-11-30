@@ -9,7 +9,7 @@ class ReferenceChargeBracketSeeder extends Seeder
 {
     public function run(): void
     {
-        $source = 'GEPG_LUKU_API_Reference.pdf';
+        $source = 'CraftSilicon_GePG_LUKU_Fee_NMB_Included.pdf';
         $effectiveFrom = '2026-11-01';
         $luku = [
             ['0.00', '999.99', '10.00', '6.00', '3.20'],

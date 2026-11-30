@@ -17,10 +17,10 @@
 @endpush
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-    <div><h2 class="h4 fw-bold mb-1">Published fee bands</h2><div class="small-muted">Reference data transcribed from the Craft Silicon GEPG/LUKU API Reference v2.0</div></div>
+    <div><h2 class="h4 fw-bold mb-1">Published fee bands</h2><div class="small-muted">Reference schedule with NMB and Craft Silicon settlement split</div></div>
     <a class="btn btn-outline-primary btn-sm" href="{{ route('charges.index') }}"><i class="bi bi-calculator me-1"></i>Get live fee quote</a>
 </div>
-<div class="alert alert-warning"><strong>Reference schedule only.</strong> These bands are from the PDF, effective 1 November 2026. Gateway configuration may change. Use the live quote page and the gateway API as the authoritative current charge.</div>
+<div class="alert alert-warning"><strong>Reference schedule only.</strong> NMB retains 60% of each fee. The remaining 40% is the Craft settlement, split 20% to Craft Silicon and 80% to the client. Gateway configuration may change; use the live quote page and gateway API as the authoritative current charge.</div>
 <ul class="nav fee-tabs" aria-label="Reference fee schedule services">
     <li class="nav-item"><a class="nav-link {{ $service==='ALL'?'active':'' }}" href="{{ route('charges.schedule',['service'=>'ALL']) }}" @if($service==='ALL') aria-current="page" @endif><span class="tab-icon"><i class="bi bi-grid"></i></span><span>All services</span><span class="tab-count">26</span></a></li>
     <li class="nav-item"><a class="nav-link {{ $service==='GEPG'?'active':'' }}" href="{{ route('charges.schedule',['service'=>'GEPG']) }}" @if($service==='GEPG') aria-current="page" @endif><span class="tab-icon"><i class="bi bi-bank"></i></span><span>GEPG</span><span class="tab-count">10 bands</span></a></li>
@@ -30,14 +30,16 @@
 @forelse($brackets as $serviceName=>$rows)
     <section class="panel p-0 overflow-hidden mb-4">
         <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
-            <div><h3 class="section-title mb-1">{{ $serviceName }} fee schedule</h3><div class="small-muted">Version v1 · Effective 1 November 2026 · Source page {{ $serviceName==='LUKU'?'13–14':'14' }}</div></div>
+            <div><h3 class="section-title mb-1">{{ $serviceName }} fee schedule</h3><div class="small-muted">Version v1 · Effective 1 November 2026 · Source: Craft Silicon GePG/LUKU Fee NMB Included</div></div>
             <span class="badge {{ $serviceName==='GEPG'?'text-bg-primary':'text-bg-success' }}">{{ $rows->count() }} bands</span>
         </div>
         @if($serviceName==='GEPG')<div class="px-3 py-2 small bg-light border-bottom">The reference states that amounts below TZS 10,000 have no fee band, so no fee or commission is charged.</div>@endif
         <div class="table-responsive"><table class="table table-hover align-middle mb-0">
-            <thead><tr><th class="ps-3">Principal amount (TZS)</th><th class="text-end">Fee (TZS)</th><th class="text-end">NMB share (TZS)</th><th class="text-end pe-3">Client share (TZS)</th></tr></thead>
+            <thead><tr><th class="ps-3">Transaction amount (TZS)</th><th class="text-end">Customer fee</th><th class="text-end">NMB 60%</th><th class="text-end">Craft settlement 40%</th><th class="text-end">Craft share 20%</th><th class="text-end pe-3">Client share 80%</th></tr></thead>
             <tbody>@foreach($rows as $band)
-                <tr><td class="ps-3">{{ number_format((float)$band->minimum_amount,2) }} – {{ is_null($band->maximum_amount) ? 'and above' : number_format((float)$band->maximum_amount,2) }}</td><td class="text-end">{{ number_format((float)$band->transaction_fee,2) }}</td><td class="text-end">{{ number_format((float)$band->nmb_share,2) }}</td><td class="text-end pe-3">{{ number_format((float)$band->client_share,2) }}</td></tr>
+                @php($craftSettlement=(float)$band->transaction_fee-(float)$band->nmb_share)
+                @php($craftShare=$craftSettlement-(float)$band->client_share)
+                <tr><td class="ps-3">{{ number_format((float)$band->minimum_amount,2) }} – {{ is_null($band->maximum_amount) ? 'and above' : number_format((float)$band->maximum_amount,2) }}</td><td class="text-end">{{ number_format((float)$band->transaction_fee,2) }}</td><td class="text-end">{{ number_format((float)$band->nmb_share,2) }}</td><td class="text-end">{{ number_format($craftSettlement,2) }}</td><td class="text-end">{{ number_format($craftShare,2) }}</td><td class="text-end pe-3">{{ number_format((float)$band->client_share,2) }}</td></tr>
             @endforeach</tbody>
         </table></div>
     </section>
@@ -45,5 +47,5 @@
     <div class="panel p-5 text-center"><i class="bi bi-table fs-2 text-muted d-block mb-2"></i><div class="fw-semibold">No reference bands are seeded yet</div><div class="small-muted mt-1">Run the migration and `php artisan db:seed --class="Database\Seeders\ReferenceChargeBracketSeeder"`.</div></div>
 @endforelse
 
-<div class="small-muted">NMB and client shares are displayed as stated in the PDF schedule. This table does not calculate live charges or change the gateway’s fee configuration.</div>
+<div class="small-muted">Craft settlement equals customer fee minus NMB share; Craft share equals Craft settlement minus client share. The breakdown is reference information and does not change the gateway’s fee configuration.</div>
 @endsection

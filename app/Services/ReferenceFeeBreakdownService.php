@@ -63,6 +63,8 @@ class ReferenceFeeBreakdownService
                     'range' => 'Below TZS 10,000 (no fee band)',
                     'fee' => 0.0,
                     'nmb_share' => 0.0,
+                    'craft_settlement' => 0.0,
+                    'craft_share' => 0.0,
                     'client_share' => 0.0,
                     'schedule_version' => $version,
                     'effective_from' => $effectiveDate,
@@ -76,11 +78,17 @@ class ReferenceFeeBreakdownService
                 continue;
             }
 
+            $fee = (float) $band->transaction_fee;
+            $nmbShare = (float) $band->nmb_share;
+            $clientShare = (float) $band->client_share;
+            $craftSettlement = max(0.0, $fee - $nmbShare);
             $result[$index] = [
                 'range' => number_format((float) $band->minimum_amount, 2).' – '.(is_null($band->maximum_amount) ? 'and above' : number_format((float) $band->maximum_amount, 2)),
-                'fee' => (float) $band->transaction_fee,
-                'nmb_share' => (float) $band->nmb_share,
-                'client_share' => (float) $band->client_share,
+                'fee' => $fee,
+                'nmb_share' => $nmbShare,
+                'craft_settlement' => $craftSettlement,
+                'craft_share' => max(0.0, $craftSettlement - $clientShare),
+                'client_share' => $clientShare,
                 'schedule_version' => $band->schedule_version,
                 'effective_from' => $band->effective_from->toDateString(),
                 'source_page' => $band->source_page,
