@@ -22,7 +22,6 @@
         .topbar{flex:0 0 auto;background:var(--elma-orange);color:#fff;border-bottom:1px solid #e39a36;min-height:53px}
         .page-titlebar{flex:0 0 auto}
         .content-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-        .app-footer{flex:0 0 auto}
         .panel,.metric{background:#f7f7f8;border:1px solid #c8cacc;border-radius:.2rem;box-shadow:0 1px 3px rgba(27,32,36,.08)}
         .metric{padding:1.1rem;height:100%}.metric .label{color:var(--muted);font-size:.78rem}.metric .value{font-size:1.5rem;font-weight:650;letter-spacing:-.02em}
         .metric .icon{width:2.4rem;height:2.4rem;border-radius:.25rem;display:grid;place-items:center;background:#fff0d9;color:#dd942f}

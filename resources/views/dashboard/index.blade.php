@@ -115,7 +115,6 @@
                 @empty
                     <div class="text-center py-4"><div class="dash-service-mark mx-auto mb-2" style="background:#f1f2f3;color:#82888d"><i class="bi bi-inbox"></i></div><div class="dash-service-name">No matching transactions</div><div class="dash-note mt-1">Try a different date range or service.</div></div>
                 @endforelse
-                <div class="dash-note mt-3">Gateway reports {{ number_format($summary['totalRecords']) }} matching records. Amounts are shown in TZS.</div>
             </article>
         </div>
     </section>
@@ -126,7 +125,6 @@
             <div class="d-flex gap-2"><a href="{{ route('transactions.export',['fromDate'=>$from,'toDate'=>$to,'service'=>$service]) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Download CSV</a><a href="{{ route('transactions.index',['fromDate'=>$from,'toDate'=>$to,'service'=>$service,'pageSize'=>200]) }}" class="btn btn-outline-primary btn-sm">View transactions <i class="bi bi-arrow-right ms-1"></i></a></div>
         </div>
         <div class="dash-table">@include('transactions._table',['payments'=>array_slice($payments,0,10),'referenceBreakdowns'=>$referenceBreakdowns])</div>
-        <div class="px-3 px-md-4 py-2 border-top dash-note">{{ $scope }} @if($scopePages > 1)Dashboard figures are partial; use the paginated transaction list for the full range.@endif</div>
     </section>
 </div>
 @endsection

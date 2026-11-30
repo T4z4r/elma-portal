@@ -10,4 +10,3 @@
 </td><td class="small-muted">{{ !empty($p['paymentDate'])? \Illuminate\Support\Carbon::parse($p['paymentDate'])->format('d M Y H:i'):'—' }}</td></tr>
 @empty<tr><td colspan="12" class="text-center text-muted py-4">No transactions found.</td></tr>@endforelse
 </tbody></table></div>
-<div class="small-muted mt-2">Reference fee and each distribution share are matched from the saved schedule by service, amount, and transaction date. Gateway fee is the actual transaction value; reference values are schedule estimates.</div>

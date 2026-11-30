@@ -22,7 +22,6 @@
         .field-row .form-control:focus{border-color:#99a9be;background:#f0f5fc}
         .btn-signin{height:40px;margin-top:1px;background:var(--elma-orange);border:1px solid var(--elma-orange);border-radius:4px;color:#fff;font-family:Georgia,serif;font-size:.95rem}
         .btn-signin:hover,.btn-signin:focus{background:#e78900;border-color:#e78900;color:#fff}
-        .auth-footer{margin-top:17px;padding-top:16px;border-top:1px solid #eee;text-align:center;color:#96999b;font-size:.68rem}
         .alert{font-size:.82rem;padding:.65rem .8rem}
         @media(max-width:760px){.auth-shell{grid-template-columns:1fr}.auth-visual{min-height:35vh;height:35vh;background-position:center 42%}.visual-caption{font-size:.85rem;padding:8px 5%}.auth-panel{min-height:65vh;padding:40px 24px 28px}.elma-logo{width:145px;margin-bottom:26px}}
         @media(max-width:420px){.auth-visual{min-height:28vh;height:28vh}.auth-panel{padding-top:30px}}
@@ -50,7 +49,6 @@
                 </div>
                 <button class="btn btn-signin w-100">Sign me in</button>
             </form>
-            <div class="auth-footer">© Craft Silicon {{ now()->year }}</div>
         </div>
     </section>
 </main>

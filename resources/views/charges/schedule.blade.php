@@ -47,5 +47,4 @@
     <div class="panel p-5 text-center"><i class="bi bi-table fs-2 text-muted d-block mb-2"></i><div class="fw-semibold">No reference bands are seeded yet</div><div class="small-muted mt-1">Run the migration and `php artisan db:seed --class="Database\Seeders\ReferenceChargeBracketSeeder"`.</div></div>
 @endforelse
 
-<div class="small-muted">Craft settlement equals customer fee minus NMB share; Craft share equals Craft settlement minus client share. The breakdown is reference information and does not change the gateway’s fee configuration.</div>
 @endsection
