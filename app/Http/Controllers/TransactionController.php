@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Services\GatewayApiService;
 use App\Services\AuditService;
+use App\Services\ReferenceFeeBreakdownService;
 use App\Support\PaymentStatus;
 use Illuminate\Http\Request;
 use Throwable;
 
 class TransactionController extends Controller
 {
-    public function index(Request $request, GatewayApiService $gateway)
+    public function index(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
     {
         $filters = $request->validate([
             'clientId' => ['nullable', 'string', 'max:100'],
@@ -39,9 +40,11 @@ class TransactionController extends Controller
 
         $payments = $result['payments'] ?? [];
         if (!is_array($payments)) $payments = [];
+        $referenceBreakdowns = $feeBreakdown->forPayments($payments);
 
         return view('transactions.index', [
             'payments' => $payments,
+            'referenceBreakdowns' => $referenceBreakdowns,
             'totalRecords' => $totalRecords,
             'filters' => $filters,
             'error' => $error,
@@ -50,7 +53,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function export(Request $request, GatewayApiService $gateway, AuditService $audit)
+    public function export(Request $request, GatewayApiService $gateway, AuditService $audit, ReferenceFeeBreakdownService $feeBreakdown)
     {
         $filters = $request->validate([
             'clientId' => ['nullable', 'string', 'max:100'],
@@ -84,17 +87,19 @@ class TransactionController extends Controller
         }
 
         $exported = count($payments);
+        $referenceBreakdowns = $feeBreakdown->forPayments($payments);
         $truncated = $totalRecords > $maxRows;
         $audit->record($request, 'transactions.export', true, 'transaction_report', null, "Exported {$exported} rows; matching records reported by gateway: {$totalRecords}; truncated: ".($truncated ? 'yes' : 'no').'.');
         $filename = 'gepg-luku-transactions-'.now()->format('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($payments): void {
+        return response()->streamDownload(function () use ($payments, $referenceBreakdowns): void {
             $output = fopen('php://output', 'w');
             if ($output === false) return;
             fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['Transaction ID', 'Client ID', 'Service', 'Principal (TZS)', 'Transaction fee (TZS)', 'Total paid (TZS)', 'Status', 'Payment date (EAT)']);
+            fputcsv($output, ['Transaction ID', 'Client ID', 'Service', 'Principal (TZS)', 'Gateway transaction fee (TZS)', 'Total paid (TZS)', 'Status', 'Payment date (EAT)', 'Reference band', 'Reference band fee (TZS)', 'Reference NMB share (TZS)', 'Reference client share (TZS)']);
 
-            foreach ($payments as $payment) {
+            foreach ($payments as $index => $payment) {
+                $breakdown = $referenceBreakdowns[$index] ?? null;
                 $row = [
                     $payment['transactionId'] ?? '',
                     $payment['clientId'] ?? '',
@@ -104,6 +109,10 @@ class TransactionController extends Controller
                     $payment['totalPaid'] ?? '',
                     PaymentStatus::label($payment['status'] ?? ''),
                     $payment['paymentDate'] ?? '',
+                    $breakdown['range'] ?? '',
+                    $breakdown['fee'] ?? '',
+                    $breakdown['nmb_share'] ?? '',
+                    $breakdown['client_share'] ?? '',
                 ];
                 fputcsv($output, array_map(fn ($value) => $this->spreadsheetSafeCell($value), $row));
             }

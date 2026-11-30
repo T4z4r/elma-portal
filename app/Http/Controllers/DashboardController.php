@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Services\GatewayApiService;
+use App\Services\ReferenceFeeBreakdownService;
 use App\Support\PaymentStatus;
 use Illuminate\Http\Request;
 use Throwable;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, GatewayApiService $gateway)
+    public function index(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
     {
         $filters = $request->validate([
             'fromDate' => ['nullable', 'date_format:Y-m-d'],
@@ -37,6 +38,7 @@ class DashboardController extends Controller
 
         $payments = $data['payments'] ?? [];
         if (!is_array($payments)) $payments = [];
+        $referenceBreakdowns = $feeBreakdown->forPayments($payments);
         $totalRecords = (int) ($data['totalRecords'] ?? count($payments));
         $success = collect($payments)->filter(fn ($payment) => PaymentStatus::isSuccessful($payment['status'] ?? ''));
         $pending = collect($payments)->filter(fn ($payment) => PaymentStatus::normalize($payment['status'] ?? '') === 'PENDING');
@@ -64,6 +66,6 @@ class DashboardController extends Controller
         $scope = count($payments).' returned on page 1 of '.$totalRecords.' matching payments; maximum page size 200.';
         $scopePages = (int) ceil($totalRecords / 200);
         $refreshedAt = now()->setTimezone(config('app.timezone', 'Africa/Dar_es_Salaam'));
-        return view('dashboard.index', compact('summary', 'payments', 'byService', 'from', 'to', 'service', 'error', 'scope', 'scopePages', 'refreshedAt'));
+        return view('dashboard.index', compact('summary', 'payments', 'referenceBreakdowns', 'byService', 'from', 'to', 'service', 'error', 'scope', 'scopePages', 'refreshedAt'));
     }
 }

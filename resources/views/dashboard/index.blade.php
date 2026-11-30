@@ -125,7 +125,7 @@
             <div><h2 class="dash-section-title">Recent transactions</h2><div class="dash-section-subtitle">Latest records on the returned gateway page</div></div>
             <div class="d-flex gap-2"><a href="{{ route('transactions.export',['fromDate'=>$from,'toDate'=>$to,'service'=>$service]) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Download CSV</a><a href="{{ route('transactions.index',['fromDate'=>$from,'toDate'=>$to,'service'=>$service,'pageSize'=>200]) }}" class="btn btn-outline-primary btn-sm">View transactions <i class="bi bi-arrow-right ms-1"></i></a></div>
         </div>
-        <div class="dash-table">@include('transactions._table',['payments'=>array_slice($payments,0,10)])</div>
+        <div class="dash-table">@include('transactions._table',['payments'=>array_slice($payments,0,10),'referenceBreakdowns'=>$referenceBreakdowns])</div>
         <div class="px-3 px-md-4 py-2 border-top dash-note">{{ $scope }} @if($scopePages > 1)Dashboard figures are partial; use the paginated transaction list for the full range.@endif</div>
     </section>
 </div>
