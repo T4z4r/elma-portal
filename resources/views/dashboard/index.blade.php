@@ -81,7 +81,7 @@
         @foreach([
             ['Transactions returned',number_format($summary['returned']),'bi-arrow-left-right','#2784c7'],
             ['Successful',number_format($summary['success']),'bi-check2-circle','#168f73'],
-            ['Pending / accepted',number_format($summary['pending']),'bi-hourglass-split','#b7791f'],
+            ['Pending',number_format($summary['pending']),'bi-hourglass-split','#b7791f'],
             ['Failed / reversed',number_format($summary['failed']),'bi-exclamation-circle','#c94a45'],
             ['Successful principal','TZS '.number_format($summary['value'],2),'bi-cash-stack','#2784c7'],
             ['Transaction fees','TZS '.number_format($summary['fees'],2),'bi-receipt','#d58b25'],
@@ -101,7 +101,7 @@
                     <div class="dash-status"><div class="dash-status-label"><i class="bi bi-clock-fill" style="color:#b7791f"></i>Pending</div><div class="dash-status-value">{{ number_format($summary['pending']) }}</div></div>
                     <div class="dash-status"><div class="dash-status-label"><i class="bi bi-x-circle-fill text-danger"></i>Failed / reversed</div><div class="dash-status-value">{{ number_format($summary['failed']) }}</div></div>
                 </div>
-                <p class="dash-note mt-3 mb-0">Only <strong>SUCCESS</strong> payments earn commission under gateway billing rules.</p>
+                <p class="dash-note mt-3 mb-0">Payments with gateway status <strong>SUCCESS</strong> or <strong>ACCEPTED</strong> are counted as successful in this dashboard.</p>
             </article>
         </div>
         <div class="col-12 col-xl-7">

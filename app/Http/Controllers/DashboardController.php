@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\GatewayApiService;
+use App\Support\PaymentStatus;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -37,9 +38,9 @@ class DashboardController extends Controller
         $payments = $data['payments'] ?? [];
         if (!is_array($payments)) $payments = [];
         $totalRecords = (int) ($data['totalRecords'] ?? count($payments));
-        $success = collect($payments)->where('status', 'SUCCESS');
-        $pending = collect($payments)->whereIn('status', ['PENDING', 'ACCEPTED']);
-        $failed = collect($payments)->whereIn('status', ['FAILED', 'REVERSED']);
+        $success = collect($payments)->filter(fn ($payment) => PaymentStatus::isSuccessful($payment['status'] ?? ''));
+        $pending = collect($payments)->filter(fn ($payment) => PaymentStatus::normalize($payment['status'] ?? '') === 'PENDING');
+        $failed = collect($payments)->filter(fn ($payment) => in_array(PaymentStatus::normalize($payment['status'] ?? ''), ['FAILED', 'REVERSED'], true));
         $totalValue = (float) $success->sum(fn ($p) => (float) ($p['amount'] ?? 0));
         $fees = (float) $success->sum(fn ($p) => (float) ($p['transactionFee'] ?? 0));
 
@@ -56,8 +57,8 @@ class DashboardController extends Controller
 
         $byService = collect($payments)->groupBy('service')->map(fn ($items) => [
             'count' => $items->count(),
-            'success' => $items->where('status', 'SUCCESS')->count(),
-            'value' => (float) $items->where('status', 'SUCCESS')->sum(fn ($p) => (float) ($p['amount'] ?? 0)),
+            'success' => $items->filter(fn ($payment) => PaymentStatus::isSuccessful($payment['status'] ?? ''))->count(),
+            'value' => (float) $items->filter(fn ($payment) => PaymentStatus::isSuccessful($payment['status'] ?? ''))->sum(fn ($p) => (float) ($p['amount'] ?? 0)),
         ]);
 
         $scope = count($payments).' returned on page 1 of '.$totalRecords.' matching payments; maximum page size 200.';

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\GatewayApiService;
 use App\Services\AuditService;
+use App\Support\PaymentStatus;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -101,7 +102,7 @@ class TransactionController extends Controller
                     $payment['amount'] ?? '',
                     $payment['transactionFee'] ?? '',
                     $payment['totalPaid'] ?? '',
-                    $payment['status'] ?? '',
+                    PaymentStatus::label($payment['status'] ?? ''),
                     $payment['paymentDate'] ?? '',
                 ];
                 fputcsv($output, array_map(fn ($value) => $this->spreadsheetSafeCell($value), $row));
