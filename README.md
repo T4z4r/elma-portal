@@ -27,6 +27,8 @@ Provision the first super-admin by setting `PORTAL_ADMIN_NAME`, `PORTAL_ADMIN_EM
 
 See `.env.example`. Gateway configuration uses `GATEWAY_BASE_URL`, `GATEWAY_API_PREFIX`, `GATEWAY_ADMIN_CLIENT_ID`, `GATEWAY_ADMIN_API_KEY`, `GATEWAY_TIMEOUT`, `GATEWAY_CONNECT_TIMEOUT`, and `GATEWAY_VERIFY_SSL`. A portal account can sign in without an `operator_id`; each user performing gateway write actions must have a unique one.
 
+The Postman collection's payment initiation and callback simulations are available in a separate super-admin UAT console. Enable it only in a non-production Laravel environment with `GATEWAY_PAYMENT_TESTS_ENABLED=true` and a dedicated `GATEWAY_TEST_BASE_URL` whose host differs from `GATEWAY_BASE_URL`. `GATEWAY_TEST_CALLBACK_TOKEN` is optional and is sent only to the payout callback endpoint. GEPG/LUKU requests use the `CustomerID` in the request body as the collection specifies. The test console never accepts an arbitrary URL or API path. Payment and callback operations can create or update records on the configured UAT gateway; use unique test references and confirm gateway state before retrying an uncertain payment.
+
 ## Features
 
 - Admin sign in, throttled login attempts, session regeneration, and logout
