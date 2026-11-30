@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'Management Overview') · {{ config('app.name') }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root{--elma-orange:#ffac42;--elma-charcoal:#242b31;--elma-sidebar:#3c454e;--elma-gold:#d2a34f;--elma-blue:#2784c7;--elma-teal:#17aa9a;--muted:#69727a;--canvas:#d6d7d9}
+        body{background:var(--canvas);color:#343b40;font-size:.9rem}
+        .sidebar{width:250px;background:var(--elma-charcoal);min-height:100vh;color:#e5e7e9;border-right:1px solid #1b2024}
+        .brand{font-weight:700;letter-spacing:.01em}
+        .sidebar .nav{gap:.42rem}
+        .sidebar .nav-link{display:flex;align-items:center;gap:.72rem;color:#c7cbd0;border-radius:.25rem;padding:.62rem .65rem;margin:0;border:1px solid rgba(210,163,79,.46);font-size:.84rem;min-height:46px}
+        .sidebar .nav-link:hover,.sidebar .nav-link.active{background:var(--elma-sidebar);color:#fff;border-color:var(--elma-gold);box-shadow:inset 3px 0 0 var(--elma-orange)}
+        .sidebar .nav-link i{width:30px;height:30px;flex:0 0 30px;display:inline-grid;place-items:center;border-radius:4px;background:#171c20;color:#cbd0d4;border:1px solid rgba(255,255,255,.08);font-size:.9rem}
+        .sidebar .nav-link:hover i,.sidebar .nav-link.active i{background:var(--elma-orange);border-color:var(--elma-orange);color:#fff}
+        .main{min-width:0;flex:1}
+        .topbar{background:var(--elma-orange);color:#fff;border-bottom:1px solid #e39a36;min-height:53px}
+        .panel,.metric{background:#f7f7f8;border:1px solid #c8cacc;border-radius:.2rem;box-shadow:0 1px 3px rgba(27,32,36,.08)}
+        .metric{padding:1.1rem;height:100%}.metric .label{color:var(--muted);font-size:.78rem}.metric .value{font-size:1.5rem;font-weight:650;letter-spacing:-.02em}
+        .metric .icon{width:2.4rem;height:2.4rem;border-radius:.25rem;display:grid;place-items:center;background:#fff0d9;color:#dd942f}
+        .section-title{font-weight:650;font-size:1rem}
+        .table thead th{color:#718096;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;font-weight:650;border-bottom-color:#e8edf3}
+        .table td{vertical-align:middle}
+        .form-control,.form-select{border-color:#dce4ee}
+        .btn-primary{background:var(--elma-blue);border-color:var(--elma-blue)}
+        .btn-primary:hover{background:#176da9;border-color:#176da9}
+        .btn-success{background:var(--elma-teal);border-color:var(--elma-teal)}
+        .nav-caption{color:#aab1b7!important;font-size:.68rem;letter-spacing:.06em}
+        .sidebar-brand-logo{display:block;width:126px;max-width:100%;height:auto;object-fit:contain;object-position:left center}
+        .page-titlebar{background:#e1e2e3;border-bottom:1px solid #c6c8ca}
+        .small-muted{color:var(--muted);font-size:.8rem}
+        @media(max-width:900px){.sidebar{width:76px}.sidebar .nav-label,.sidebar .brand-text,.sidebar .nav-caption{display:none}.sidebar .nav-link{justify-content:center;padding:.5rem}.sidebar .nav-link i{width:34px;height:34px;flex-basis:34px;font-size:1rem}}
+        @media(max-width:575px){.sidebar{display:none}.main{width:100%}}
+    </style>
+    @stack('styles')
+</head>
+<body>
+<div class="d-flex">
+    <aside class="sidebar p-3">
+        <a href="{{ route('dashboard') }}" class="text-decoration-none d-flex align-items-center mb-3 px-2 py-2 border-bottom" style="border-color:var(--elma-gold)!important">
+            <img class="sidebar-brand-logo" src="{{ asset('elma-logo.svg') }}" alt="Elma Bank Portal">
+        </a>
+        <div class="nav-caption text-uppercase px-2 py-2 mb-0 border-top border-bottom">Navigation</div>
+        <nav class="nav flex-column">
+            <a class="nav-link {{ request()->routeIs('dashboard')?'active':'' }}" href="{{ route('dashboard') }}"><i class="bi bi-house-door-fill"></i><span class="nav-label">Home / Dashboard</span></a>
+            <a class="nav-link {{ request()->routeIs('transactions.*')?'active':'' }}" href="{{ route('transactions.index') }}"><i class="bi bi-arrow-left-right"></i><span class="nav-label">GEPG / LUKU Transactions</span></a>
+            <a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" href="{{ route('clients.show') }}"><i class="bi bi-buildings"></i><span class="nav-label">Client Lookup</span></a>
+            <a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>
+            <a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>
+            <a class="nav-link {{ request()->routeIs('charges.*')?'active':'' }}" href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Charges & Fees</span></a>
+            <div class="nav-caption text-uppercase px-2 py-2 mt-2 border-top">Reports</div>
+            <a class="nav-link" href="{{ route('transactions.index') }}"><i class="bi bi-grid-3x3-gap-fill text-warning"></i><span class="nav-label">Reports · Gateway Activity</span></a>
+            @if(strtolower((string) auth()->user()->role) === 'super_admin')<div class="nav-caption text-uppercase px-2 py-2 mt-2 border-top">Data tools</div><a class="nav-link {{ request()->routeIs('database.*')?'active':'' }}" href="{{ route('database.index') }}"><i class="bi bi-database-fill-gear"></i><span class="nav-label">Source DB Browser</span></a>@endif
+        </nav>
+        <div class="nav-caption text-uppercase px-2 py-2 mt-2 border-top">System Security</div>
+        <form id="logout-form" method="POST" action="{{ route('logout') }}">@csrf</form>
+    </aside>
+    <main class="main">
+        <header class="topbar px-3 px-lg-4 py-2 d-flex justify-content-between align-items-center">
+            <div class="fw-bold">Elma Bank Portal</div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="dropdown"><button class="btn btn-sm text-white dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-lock me-1"></i>{{ auth()->user()->name ?? 'Portal Admin' }}</button><ul class="dropdown-menu dropdown-menu-end"><li><span class="dropdown-item-text small">{{ str_replace('_', ' ', auth()->user()->role ?? 'administrator') }}</span></li><li><hr class="dropdown-divider"></li><li><button form="logout-form" class="dropdown-item">Sign out</button></li></ul></div>
+            </div>
+        </header>
+        <div class="page-titlebar px-3 px-lg-4 py-3 d-flex justify-content-between align-items-center"><h1 class="h5 mb-0 fw-semibold">@yield('heading','Management Overview')</h1><div class="small-muted d-none d-sm-block">GEPG / LUKU &nbsp; / &nbsp; @yield('title','Dashboard')</div></div>
+        <div class="p-3 p-lg-4">
+            @if(session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
+            @if($errors->any())<div class="alert alert-danger"><strong>Action could not be completed.</strong><ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            @if(session('api_result'))<div class="panel p-3 mb-3"><div class="fw-semibold mb-2">Gateway result</div><p class="small-muted mb-0">The request was processed. Consult the batch or statement view for the current authoritative gateway state.</p></div>@endif
+            @yield('content')
+        </div>
+        <footer class="px-4 pb-4 small-muted">Management data is retrieved from the configured gateway API. Amounts are TZS unless stated otherwise.</footer>
+    </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+@stack('scripts')
+</body></html>

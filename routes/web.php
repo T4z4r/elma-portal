@@ -1,0 +1,36 @@
+<?php
+
+use App\Http\Controllers\BillingController;
+use App\Http\Controllers\ChargeController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PayoutController;
+use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\DatabaseBrowserController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login')->name('login.store');
+});
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
+
+Route::get('/', fn () => redirect()->route('dashboard'));
+
+Route::middleware(['auth', 'portal.admin'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
+    Route::get('/database', [DatabaseBrowserController::class, 'index'])->name('database.index');
+    Route::get('/database/{table}', [DatabaseBrowserController::class, 'show'])->name('database.show');
+    Route::get('/clients', [ClientController::class, 'show'])->name('clients.show');
+    Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+    Route::post('/billing/close', [BillingController::class, 'close'])->name('billing.close');
+    Route::post('/billing/decision', [BillingController::class, 'decision'])->name('billing.decision');
+    Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
+    Route::post('/payouts', [PayoutController::class, 'create'])->name('payouts.create');
+    Route::post('/payouts/{batchId}/refresh', [PayoutController::class, 'refresh'])->name('payouts.refresh');
+    Route::post('/payouts/{batchId}/reconcile', [PayoutController::class, 'reconcile'])->name('payouts.reconcile');
+    Route::get('/charges', [ChargeController::class, 'index'])->name('charges.index');
+});

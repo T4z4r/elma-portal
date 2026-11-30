@@ -1,0 +1,21 @@
+@extends('layouts.app')
+@section('title','Transactions')
+@section('heading','Transactions')
+@section('content')
+<div class="mb-3"><h4 class="fw-bold mb-1">Transactions</h4><div class="small-muted">Search GEPG and LUKU payment records · Date filters use inclusive EAT (UTC+03:00) days</div></div>
+<div class="panel p-3 mb-3">
+<form method="GET" class="row g-2 align-items-end">
+<div class="col-md-2"><label class="form-label small">Service</label><select class="form-select" name="service"><option>ALL</option><option @selected(($filters['service']??'')==='GEPG')>GEPG</option><option @selected(($filters['service']??'')==='LUKU')>LUKU</option></select></div>
+<div class="col-md-2"><label class="form-label small">Status</label><select class="form-select" name="status">@foreach(['ALL','SUCCESS','FAILED','PENDING','ACCEPTED','REVERSED'] as $s)<option @selected(($filters['status']??'')===$s)>{{ $s }}</option>@endforeach</select></div>
+<div class="col-md-2"><label class="form-label small">Client ID</label><input class="form-control" name="clientId" value="{{ $filters['clientId']??'' }}"></div>
+<div class="col-md-2"><label class="form-label small">From date</label><input class="form-control" type="date" name="fromDate" value="{{ $filters['fromDate']??'' }}"></div>
+<div class="col-md-2"><label class="form-label small">To date</label><input class="form-control" type="date" name="toDate" value="{{ $filters['toDate']??'' }}"></div>
+<div class="col-md-2"><label class="form-label small">Page size</label><select class="form-select" name="pageSize">@foreach([20,50,100,200] as $n)<option value="{{ $n }}" @selected(($filters['pageSize']??50)==$n)>{{ $n }}</option>@endforeach</select></div>
+<div class="col-md-5"><label class="form-label small">Exact transaction ID</label><input class="form-control" name="transactionId" value="{{ $filters['transactionId']??'' }}"></div>
+<div class="col-md-2"><label class="form-label small">Page</label><input class="form-control" type="number" min="1" name="page" value="{{ $filters['page']??1 }}"></div>
+<div class="col-md-5 d-flex gap-2"><button class="btn btn-primary">Search</button><a class="btn btn-outline-secondary" href="{{ route('transactions.index') }}">Reset</a></div>
+</form></div>
+@if($error)<div class="alert alert-danger">{{ $error }}</div>@endif
+<div class="panel p-3"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="section-title">Payment records</div><span class="small-muted">{{ number_format($totalRecords) }} total matching records</span></div><a class="btn btn-outline-primary btn-sm" href="{{ route('transactions.export', $filters) }}"><i class="bi bi-download me-1"></i>Download CSV</a></div>@include('transactions._table',['payments'=>$payments])<div class="small-muted mt-2">CSV exports use the selected filters and include up to 2,000 records per download.</div></div>
+<div class="d-flex justify-content-between align-items-center mt-3"><span class="small-muted">Page {{ $filters['page'] }} of {{ max(1, (int) ceil($totalRecords / $filters['pageSize'])) }}</span><div class="d-flex gap-2">@if($previousUrl)<a class="btn btn-outline-primary btn-sm" href="{{ $previousUrl }}">Previous</a>@endif @if($nextUrl)<a class="btn btn-outline-primary btn-sm" href="{{ $nextUrl }}">Next</a>@endif</div></div>
+@endsection
