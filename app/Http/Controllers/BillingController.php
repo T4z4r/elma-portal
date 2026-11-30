@@ -26,6 +26,11 @@ class BillingController extends Controller
         $clientId = trim((string) ($input['clientId'] ?? ''));
         $period = $input['period'] ?? now()->subMonth()->format('Y-m');
         $step = !empty($input['clientId']) && !empty($input['period']) ? (int) ($input['step'] ?? 2) : 1;
+        $workflowError = null;
+        $hasPayableActivity = false;
+        $canCloseNow = false;
+        $canProceedToClose = false;
+        $canProceedToDecision = false;
         if (!empty($input['clientId']) && !empty($input['period']) && $step > 1) {
             try { $statement = $gateway->billingForClient($input['clientId'], $input['period']); }
             catch (Throwable $e) { report($e); $error = 'Billing data could not be loaded. Check the client, period, and gateway configuration.'; }
@@ -51,12 +56,43 @@ class BillingController extends Controller
                 $previousTransactionsUrl = $page > 1 ? route('billing.index', ['clientId' => $clientId, 'period' => $period, 'transactionPage' => $page - 1]) . '#billing-transactions' : null;
                 $nextTransactionsUrl = $page < $lastPage ? route('billing.index', ['clientId' => $clientId, 'period' => $period, 'transactionPage' => $page + 1]) . '#billing-transactions' : null;
             } catch (Throwable $e) { report($e); $transactionsError = 'Billable transactions could not be loaded for this client and period.'; }
+
+            if (is_array($statement)) {
+                $billingStatus = strtoupper((string) ($statement['billingStatus'] ?? ''));
+                $hasSuccessfulTransactions = (int) ($statement['successfulTransactions'] ?? 0) > 0;
+                $hasPositivePayable = (float) ($statement['netPayable'] ?? 0) > 0;
+                $hasPayableActivity = $hasSuccessfulTransactions && $hasPositivePayable;
+                $periodFinished = $period < now()->format('Y-m');
+                $statementClosed = $billingStatus === 'CLOSED';
+                $canCloseNow = $hasPayableActivity && $periodFinished && $billingStatus === 'OPEN';
+                $canProceedToClose = $hasPayableActivity && ($statementClosed || $canCloseNow);
+                $canProceedToDecision = $hasPayableActivity && $statementClosed;
+
+                if ($step >= 3 && !$canProceedToClose) {
+                    $step = 2;
+                    $workflowError = !$hasPayableActivity
+                        ? 'This statement has no successful transactions with a positive payable amount, so billing actions are unavailable.'
+                        : (!$periodFinished && !$statementClosed
+                            ? 'The selected billing period must be finished before it can be closed.'
+                            : 'This statement is not eligible to proceed to billing actions.');
+                } elseif ($step === 4 && !$canProceedToDecision) {
+                    $step = $canProceedToClose ? 3 : 2;
+                    $workflowError = !$hasPayableActivity
+                        ? 'This statement has no successful transactions with a positive payable amount, so a decision cannot be submitted.'
+                        : 'Close the billing period before approving or rejecting the statement.';
+                }
+            }
         }
         return view('billing.index', [
             'statement' => $statement,
             'clientId' => $clientId,
             'period' => $period,
             'step' => $step,
+            'workflowError' => $workflowError,
+            'hasPayableActivity' => $hasPayableActivity,
+            'canCloseNow' => $canCloseNow,
+            'canProceedToClose' => $canProceedToClose,
+            'canProceedToDecision' => $canProceedToDecision,
             'error' => $error,
             'transactions' => $transactions,
             'transactionBreakdowns' => $transactionBreakdowns,
