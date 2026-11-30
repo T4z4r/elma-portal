@@ -81,4 +81,22 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @stack('scripts')
+<script>
+    document.addEventListener('submit', function (event) {
+        if (event.defaultPrevented) return;
+
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+
+        const button = event.submitter instanceof HTMLButtonElement
+            ? event.submitter
+            : form.querySelector('button[type="submit"]:not(:disabled)');
+
+        if (!button || button.disabled) return;
+
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading…';
+    });
+</script>
 </body></html>
