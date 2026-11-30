@@ -54,11 +54,8 @@ class PaymentTestApiService
         }
 
         $body = $response->json();
-        if (!$response->successful()) {
-            throw new RuntimeException('UAT gateway returned HTTP '.$response->status().'. Check the payload and gateway state before retrying.');
-        }
-
         return [
+            'success' => $response->successful(),
             'status' => $response->status(),
             'correlation_id' => $response->header('X-Correlation-ID') ?? $response->header('X-Request-ID'),
             'body' => is_array($body) ? $body : ['response' => $response->body()],

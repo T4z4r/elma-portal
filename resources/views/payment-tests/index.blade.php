@@ -2,9 +2,18 @@
 @section('title','GEPG & LUKU operations')
 @section('heading','GEPG & LUKU operations')
 @section('content')
-<div class="mb-3"><h4 class="fw-bold mb-1">Payment and callback operations</h4><div class="small-muted">Use the fields on each operation card. Bill, charge, and payout rows can be added as needed.</div></div>
+<div class="mb-3"><h4 class="fw-bold mb-1">Payment and callback operations</h4><div class="small-muted">Unique IDs are generated for you. Each request and response is saved in your operation history.</div></div>
 <div class="alert alert-warning"><strong>Payment actions can initiate transactions.</strong> Callback actions can change gateway payment status. Check account and reference values before submitting.</div>
-@if($result)<div class="panel p-3 mb-3"><div class="d-flex justify-content-between align-items-center mb-2"><div class="section-title">Most recent gateway response</div><span class="badge text-bg-success">HTTP {{ $result['status'] }}</span></div>@if($result['correlation_id'])<div class="small-muted mb-2">Reference: {{ $result['correlation_id'] }}</div>@endif<pre class="response-json mb-0">{{ json_encode($result['body'], JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div>@endif
+@if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
+@if($result)<div class="panel p-3 mb-3"><div class="d-flex justify-content-between align-items-center mb-2"><div class="section-title">Most recent gateway response</div><span class="badge {{ ($result['success']??false)?'text-bg-success':'text-bg-danger' }}">HTTP {{ $result['status'] }}</span></div>@if(session('payment_test_operation_id'))<div class="small-muted mb-1">Operation ID: <code>{{ session('payment_test_operation_id') }}</code></div>@endif @if($result['correlation_id'])<div class="small-muted mb-2">Gateway reference: {{ $result['correlation_id'] }}</div>@endif<pre class="response-json mb-0">{{ json_encode($result['body'], JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div>@endif
+@if($history->isNotEmpty())<div class="panel p-3 mb-3"><div class="section-title mb-3">Saved request and response history</div><div class="accordion" id="operation-history">
+    @foreach($history as $operationLog)
+    <details class="border rounded p-3 mb-2"><summary class="d-flex flex-wrap align-items-center gap-2"><span class="fw-semibold">{{ $operations[$operationLog->operation]['label'] ?? $operationLog->operation }}</span><span class="badge {{ $operationLog->success?'text-bg-success':'text-bg-danger' }}">{{ $operationLog->http_status ? 'HTTP '.$operationLog->http_status : 'No response' }}</span><span class="small-muted">{{ $operationLog->created_at->format('d M Y H:i:s') }}</span><span class="small-muted">ID: <code>{{ $operationLog->operation_id }}</code></span></summary>
+        @if($operationLog->unique_id)<div class="small-muted mt-3">System-generated UniqueID: <code>{{ $operationLog->unique_id }}</code></div>@endif
+        <div class="row g-3 mt-1"><div class="col-lg-6"><div class="small fw-semibold mb-1">Request</div><pre class="response-json mb-0">{{ json_encode($operationLog->request_payload, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div><div class="col-lg-6"><div class="small fw-semibold mb-1">Response</div><pre class="response-json mb-0">{{ json_encode($operationLog->response_payload, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div></div>
+    </details>
+    @endforeach
+</div></div>@endif
 <ul class="nav nav-tabs operation-tabs mb-3" role="tablist">
     <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#gepg-operations" type="button">GEPG <span class="badge rounded-pill">5</span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#luku-operations" type="button">LUKU <span class="badge rounded-pill">6</span></button></li>
