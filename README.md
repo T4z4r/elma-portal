@@ -6,7 +6,8 @@ An administrator-only Laravel application for the Craft Silicon GEPG/LUKU manage
 
 - PHP 8.2 or newer and Composer
 - Laravel 11 or 12 (this project targets either)
-- SQL Server 2016 SP1+ and PHP `sqlsrv` / `pdo_sqlsrv` drivers in production
+- MySQL for the portal's own users, audit, and payout-reference data (SQLite is available for local development)
+- Optional SQL Server source database access requires Microsoft ODBC plus PHP `sqlsrv` / `pdo_sqlsrv` drivers
 - Craft Silicon gateway admin client ID and API key, configured server-side
 
 ## Install
@@ -19,13 +20,13 @@ php artisan migrate
 php artisan serve
 ```
 
-Set the database connection and gateway configuration in `.env`. Never commit `.env` or expose the gateway API key in browser code. For initial local setup you can use SQLite by setting `DB_CONNECTION=sqlite` and `DB_DATABASE=storage/database.sqlite`; Laravel creates the database file on first connection.
+Set the portal's database connection and gateway configuration in `.env`. Never commit `.env` or expose the gateway API key in browser code. The portal database defaults to MySQL in `.env.example`; for local development you can instead use SQLite with `DB_CONNECTION=sqlite` and `DB_DATABASE=database/database.sqlite`.
 
 Provision the first super-admin by setting `PORTAL_ADMIN_NAME`, `PORTAL_ADMIN_EMAIL`, and `PORTAL_ADMIN_PASSWORD` (12+ characters) through your secret store, then run `php artisan db:seed --class="Database\\Seeders\\AdminUserSeeder" --force`. `PORTAL_ADMIN_OPERATOR_ID` is optional for login and read-only portal access. Gateway write actions require an operator ID because the API contract requires `X-Operator-Id`; assign a unique one to enable those actions. The password is hashed. Remove the temporary password from the environment after seeding. The seeder will not update an existing email or operator mapping. There is no public registration route. User and role management screens are not part of this initial implementation.
 
 ## Configuration
 
-See `.env.example`. Gateway configuration uses `GATEWAY_BASE_URL`, `GATEWAY_API_PREFIX`, `GATEWAY_ADMIN_CLIENT_ID`, `GATEWAY_ADMIN_API_KEY`, `GATEWAY_TIMEOUT`, `GATEWAY_CONNECT_TIMEOUT`, and `GATEWAY_VERIFY_SSL`. A portal account can sign in without an `operator_id`; each user performing gateway write actions must have a unique one.
+See `.env.example`. SQL Server is used only by the optional source database browser; the portal's own database uses MySQL by default or SQLite for local development. Install Microsoft ODBC and PHP `sqlsrv` / `pdo_sqlsrv` only on machines that need the SQL Server source browser. Follow [the SQL Server setup guide](docs/DEPLOYMENT.md#sql-server-prerequisites-on-a-new-pc). Gateway configuration uses `GATEWAY_BASE_URL`, `GATEWAY_API_PREFIX`, `GATEWAY_ADMIN_CLIENT_ID`, `GATEWAY_ADMIN_API_KEY`, `GATEWAY_TIMEOUT`, `GATEWAY_CONNECT_TIMEOUT`, and `GATEWAY_VERIFY_SSL`. A portal account can sign in without an `operator_id`; each user performing gateway write actions must have a unique one.
 
 The Postman collection's payment initiation and callback operations are available as individual forms in Payment Operations. They call the configured `GATEWAY_BASE_URL`; configure `GATEWAY_PAYOUT_CALLBACK_TOKEN` if the gateway requires a token for payout callback requests. Payment and callback operations can initiate transactions or change gateway records. The forms use fixed collection endpoints and do not accept arbitrary URLs or paths.
 

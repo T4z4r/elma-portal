@@ -33,7 +33,9 @@ class DatabaseBrowserController extends Controller
             report($e);
             $audit->record($request, 'source_db.list_tables', false, 'source_database', null, 'Source database table listing failed.');
             $tables = [];
-            $error = 'The separate database connection is unavailable. Check SOURCE_DB settings and the read-only SQL Server account.';
+            $error = extension_loaded('pdo_sqlsrv')
+                ? 'The separate database connection is unavailable. Check SOURCE_DB settings, network access, and the read-only SQL Server account.'
+                : 'The active PHP runtime is missing the PDO_SQLSRV extension. Install the Microsoft SQL Server PHP drivers for this PHP build and restart PHP before using the source database browser.';
         }
 
         return view('database.index', compact('tables', 'error'));
@@ -119,7 +121,9 @@ class DatabaseBrowserController extends Controller
             $rows = [];
             $records = new LengthAwarePaginator([], 0, 50);
             $input = [];
-            $error = 'This table could not be read. Check the source database permissions and connection.';
+            $error = extension_loaded('pdo_sqlsrv')
+                ? 'This table could not be read. Check the source database permissions and connection.'
+                : 'The active PHP runtime is missing the PDO_SQLSRV extension. Install the Microsoft SQL Server PHP drivers for this PHP build and restart PHP before using the source database browser.';
         }
 
         return view('database.show', [
