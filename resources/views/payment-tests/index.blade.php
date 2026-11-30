@@ -2,26 +2,19 @@
 @section('title','GEPG & LUKU operations')
 @section('heading','GEPG & LUKU operations')
 @section('content')
+@php($showHistoryTab=session()->has('payment_test_operation_id'))
 <div class="mb-3"><h4 class="fw-bold mb-1">Payment and callback operations</h4><div class="small-muted">Unique IDs are generated for you. Each request and response is saved in your operation history.</div></div>
 <div class="alert alert-warning"><strong>Payment actions can initiate transactions.</strong> Callback actions can change gateway payment status. Check account and reference values before submitting.</div>
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
-@if($result)<div class="panel p-3 mb-3"><div class="d-flex justify-content-between align-items-center mb-2"><div class="section-title">Most recent gateway response</div><span class="badge {{ ($result['success']??false)?'text-bg-success':'text-bg-danger' }}">HTTP {{ $result['status'] }}</span></div>@if(session('payment_test_operation_id'))<div class="small-muted mb-1">Operation ID: <code>{{ session('payment_test_operation_id') }}</code></div>@endif @if($result['correlation_id'])<div class="small-muted mb-2">Gateway reference: {{ $result['correlation_id'] }}</div>@endif<pre class="response-json mb-0">{{ json_encode($result['body'], JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div>@endif
-@if($history->isNotEmpty())<div class="panel p-3 mb-3"><div class="section-title mb-3">Saved request and response history</div><div class="accordion" id="operation-history">
-    @foreach($history as $operationLog)
-    <details class="border rounded p-3 mb-2"><summary class="d-flex flex-wrap align-items-center gap-2"><span class="fw-semibold">{{ $operations[$operationLog->operation]['label'] ?? $operationLog->operation }}</span><span class="badge {{ $operationLog->success?'text-bg-success':'text-bg-danger' }}">{{ $operationLog->http_status ? 'HTTP '.$operationLog->http_status : 'No response' }}</span><span class="small-muted">{{ $operationLog->created_at->format('d M Y H:i:s') }}</span><span class="small-muted">ID: <code>{{ $operationLog->operation_id }}</code></span></summary>
-        @if($operationLog->unique_id)<div class="small-muted mt-3">System-generated UniqueID: <code>{{ $operationLog->unique_id }}</code></div>@endif
-        <div class="row g-3 mt-1"><div class="col-lg-6"><div class="small fw-semibold mb-1">Request</div><pre class="response-json mb-0">{{ json_encode($operationLog->request_payload, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div><div class="col-lg-6"><div class="small fw-semibold mb-1">Response</div><pre class="response-json mb-0">{{ json_encode($operationLog->response_payload, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div></div>
-    </details>
-    @endforeach
-</div></div>@endif
 <ul class="nav nav-tabs operation-tabs mb-3" role="tablist">
-    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#gepg-operations" type="button">GEPG <span class="badge rounded-pill">5</span></button></li>
+    <li class="nav-item"><button class="nav-link {{ $showHistoryTab?'':'active' }}" data-bs-toggle="tab" data-bs-target="#gepg-operations" type="button">GEPG <span class="badge rounded-pill">5</span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#luku-operations" type="button">LUKU <span class="badge rounded-pill">6</span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#nmb-operations" type="button">NMB <span class="badge rounded-pill">1</span></button></li>
+    <li class="nav-item"><button class="nav-link {{ $showHistoryTab?'active':'' }}" data-bs-toggle="tab" data-bs-target="#saved-operations" type="button">Saved requests <span class="badge rounded-pill">{{ $history->count() }}</span></button></li>
 </ul>
 <div class="tab-content">
     @foreach(['gepg'=>'GEPG','luku'=>'LUKU','payout'=>'NMB'] as $prefix=>$groupLabel)
-    <div class="tab-pane fade {{ $loop->first?'show active':'' }}" id="{{ $prefix==='payout'?'nmb':$prefix }}-operations" role="tabpanel">
+    <div class="tab-pane fade {{ $loop->first && !$showHistoryTab?'show active':'' }}" id="{{ $prefix==='payout'?'nmb':$prefix }}-operations" role="tabpanel">
         <div class="row g-3">
             @foreach($operations as $key=>$operation)
                 @if(str_starts_with($key,$prefix.'.'))
@@ -64,7 +57,17 @@
         </div>
     </div>
     @endforeach
+    <div class="tab-pane fade {{ $showHistoryTab?'show active':'' }}" id="saved-operations" role="tabpanel">
+        <div class="panel p-3"><div class="section-title mb-3">Saved requests and responses</div><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Date</th><th>Operation</th><th>Unique ID</th><th>Operation ID</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        @forelse($history as $operationLog)
+            <tr><td class="text-nowrap">{{ $operationLog->created_at->format('d M Y H:i:s') }}</td><td>{{ $operations[$operationLog->operation]['label'] ?? $operationLog->operation }}</td><td class="font-monospace small">{{ $operationLog->unique_id ?? '—' }}</td><td class="font-monospace small">{{ $operationLog->operation_id }}</td><td><span class="badge {{ $operationLog->success?'text-bg-success':'text-bg-danger' }}">{{ $operationLog->http_status ? 'HTTP '.$operationLog->http_status : 'No response' }}</span></td><td><button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#operation-log-{{ $operationLog->id }}">Show</button></td></tr>
+        @empty<tr><td colspan="6" class="text-center text-muted py-4">No saved operations yet.</td></tr>@endforelse
+        </tbody></table></div></div>
+    </div>
 </div>
+@foreach($history as $operationLog)
+<div class="modal fade" id="operation-log-{{ $operationLog->id }}" tabindex="-1" aria-labelledby="operation-log-title-{{ $operationLog->id }}" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><div><h2 class="modal-title fs-5" id="operation-log-title-{{ $operationLog->id }}">{{ $operations[$operationLog->operation]['label'] ?? $operationLog->operation }}</h2><div class="small-muted">{{ $operationLog->created_at->format('d M Y H:i:s') }} · Operation ID: {{ $operationLog->operation_id }}</div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div class="row g-3"><div class="col-lg-6"><div class="fw-semibold mb-2">Request</div><pre class="response-json">{{ json_encode($operationLog->request_payload, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div><div class="col-lg-6"><div class="fw-semibold mb-2">Response</div><pre class="response-json">{{ json_encode($operationLog->response_payload, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div></div></div><div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button></div></div></div></div>
+@endforeach
 @endsection
 @push('styles')<style>
 .operation-tabs{border-bottom:1px solid #c8cacc;gap:.45rem}.operation-tabs .nav-link{color:#68737c;border:1px solid #d3d8dc;border-radius:.35rem .35rem 0 0;background:#edf0f2;padding:.7rem 1rem;font-weight:650}.operation-tabs .nav-link.active{color:#27323a;background:#fff;border-color:#c8cacc #c8cacc #fff;box-shadow:inset 0 3px 0 var(--elma-orange)}.operation-tabs .badge{background:#dfe5e8;color:#51606a;margin-left:.35rem}.operation-card{border-top:3px solid #e0a13e}.repeater-row{padding:.7rem;background:#f1f3f4;border-radius:.35rem}.response-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#20272d;color:#e7edf2;padding:1rem;border-radius:.35rem;max-height:560px;overflow:auto}

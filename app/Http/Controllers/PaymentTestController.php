@@ -18,7 +18,6 @@ class PaymentTestController extends Controller
         return view('payment-tests.index', [
             'operations' => PaymentTestApiService::OPERATIONS,
             'forms' => $this->forms(),
-            'result' => session('payment_test_result'),
             'history' => PaymentTestOperation::query()->where('user_id', auth()->id())->latest()->limit(20)->get(),
         ]);
     }
@@ -78,13 +77,12 @@ class PaymentTestController extends Controller
             $successful = (bool) ($result['success'] ?? false);
             $audit->record($request, 'payment_operation.send', $successful, 'gateway_operation', $operationId, 'Sent allowlisted '.$definition['verb'].' request to the configured gateway; system operation ID '.$operationId.'.', $result['correlation_id'] ?? null);
             return redirect()->route('payment-tests.index')
-                ->with('payment_test_result', $result)
                 ->with('payment_test_operation_id', $operationId)
                 ->with($successful ? 'success' : 'error', $successful ? 'Gateway operation completed. Request and response were saved.' : 'Gateway returned HTTP '.$result['status'].'. The request and error response were saved; check gateway state before retrying.');
         } catch (Throwable $exception) {
             $log->update(['response_payload' => ['error' => $exception->getMessage()], 'success' => false]);
             $audit->record($request, 'payment_operation.send', false, 'gateway_operation', $operationId, 'Gateway operation failed; request and error were saved. System operation ID '.$operationId.'.');
-            return back()->withErrors(['gateway' => $exception->getMessage()]);
+            return redirect()->route('payment-tests.index')->withInput()->withErrors(['gateway' => $exception->getMessage()])->with('payment_test_operation_id', $operationId);
         }
     }
 
