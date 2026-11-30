@@ -49,12 +49,21 @@
                         @if($previousTransactionsUrl || $nextTransactionsUrl)<div class="d-flex justify-content-end gap-2 mt-3">@if($previousTransactionsUrl)<a class="btn btn-secondary btn-sm" href="{{ $previousTransactionsUrl }}">Previous</a>@endif @if($nextTransactionsUrl)<a class="btn btn-primary btn-sm" href="{{ $nextTransactionsUrl }}">Next</a>@endif</div>@endif
                     @endif
                 </div>
-                <form method="GET" action="{{ route('billing.index') }}" class="d-flex justify-content-end"><input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="period" value="{{ $period }}"><input type="hidden" name="step" value="3"><button class="btn btn-primary">Continue to close period <i class="bi bi-arrow-right ms-1"></i></button></form>
+                @if($canProceedToClose)
+                    <form method="GET" action="{{ route('billing.index') }}" class="d-flex justify-content-end"><input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="period" value="{{ $period }}"><input type="hidden" name="step" value="3"><button class="btn btn-primary">Continue to close period <i class="bi bi-arrow-right ms-1"></i></button></form>
+                @else
+                    <div class="alert alert-warning mb-0">@if(!$hasPayableActivity)This statement has no successful transactions with a positive payable amount.@elseif(strtoupper((string)($statement['billingStatus']??''))!=='OPEN' && strtoupper((string)($statement['billingStatus']??''))!=='CLOSED')The current billing status does not allow a close action.@elseOnly a finished billing period can proceed to closing.@endif</div>
+                @endif
             @elseif($statement && $step===3)
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="section-title">Step 3 · Close billing period</div><div class="small-muted">{{ $clientId }} · {{ $period }} · {{ $statement['billingStatus'] ?? 'Status unavailable' }}</div></div><div class="fw-semibold">Net payable: TZS {{ number_format((float)($statement['netPayable']??0),2) }}</div></div>
-                <p class="small-muted">Only a finished month can be closed. Closing creates a gateway billing snapshot.</p>
-                <form method="POST" action="{{ route('billing.close') }}" onsubmit="return confirm('Close {{ $period }} for {{ $clientId }}? The API creates a snapshot.');">@csrf<input type="hidden" name="period" value="{{ $period }}"><input type="hidden" name="clientId" value="{{ $clientId }}"><button class="btn btn-primary" {{ $period >= now()->format('Y-m')?'disabled':'' }}>Close period</button></form>
-                <div class="d-flex justify-content-between mt-4"><a class="btn btn-secondary btn-sm" href="{{ route('billing.index',['clientId'=>$clientId,'period'=>$period,'step'=>2]) }}"><i class="bi bi-arrow-left me-1"></i>Back to statement</a><a class="btn btn-primary" href="{{ route('billing.index',['clientId'=>$clientId,'period'=>$period,'step'=>4]) }}">Continue to decision <i class="bi bi-arrow-right ms-1"></i></a></div>
+                <div class="section-title mb-1">Step 3 · Close billing period</div><div class="small-muted mb-3">Review the payout amount, then close this monthly statement.</div>
+                <div class="close-step-card mb-3">
+                    <div class="close-step-summary"><div class="close-step-icon"><i class="bi bi-lock-fill"></i></div><div class="flex-grow-1"><div class="fw-semibold">{{ $clientId }}</div><div class="small-muted">Billing period {{ $period }}</div></div><div class="text-end"><div class="small-muted">Net payable</div><div class="close-step-amount">TZS {{ number_format((float)($statement['netPayable']??0),2) }}</div></div></div>
+                    <div class="close-step-footer">@if($canCloseNow)<span class="badge text-bg-warning">Ready to close</span><span class="small-muted">Closing creates the billing snapshot for this client and period.</span>@else<span class="badge text-bg-success">Already closed</span><span class="small-muted">The statement is ready for the decision step.</span>@endif</div>
+                </div>
+                @if($canCloseNow)
+                    <form method="POST" action="{{ route('billing.close') }}" onsubmit="return confirm('Close {{ $period }} for {{ $clientId }}? The API creates a snapshot.');">@csrf<input type="hidden" name="period" value="{{ $period }}"><input type="hidden" name="clientId" value="{{ $clientId }}"><button class="btn btn-close-period"><i class="bi bi-lock-fill me-2"></i>Close billing period</button></form>
+                @endif
+                <div class="billing-step-actions mt-4"><a class="btn btn-secondary btn-sm" href="{{ route('billing.index',['clientId'=>$clientId,'period'=>$period,'step'=>2]) }}"><i class="bi bi-arrow-left me-1"></i>Back to statement</a>@if($canProceedToDecision)<a class="btn btn-primary" href="{{ route('billing.index',['clientId'=>$clientId,'period'=>$period,'step'=>4]) }}">Continue to decision <i class="bi bi-arrow-right ms-1"></i></a>@endif</div>
             @elseif($statement && $step===4)
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="section-title">Step 4 · Approve or reject</div><div class="small-muted">{{ $clientId }} · {{ $period }} · {{ $statement['billingStatus'] ?? 'Status unavailable' }}</div></div><div class="fw-semibold">Net payable: TZS {{ number_format((float)($statement['netPayable']??0),2) }}</div></div>
                 <div class="panel p-3"><div class="section-title mb-2">Statement decision</div><p class="small-muted">Approval requires a closed statement, an approved commission tax rule, and a different operator from the one who closed the period.</p><p class="small">Decision target: <strong>{{ $clientId }}</strong> · {{ $period }} · operator {{ auth()->user()->operator_id ?: 'not configured' }}</p><form method="POST" action="{{ route('billing.decision') }}" onsubmit="return confirm('Submit the selected billing decision for {{ $clientId }} / {{ $period }}?');">@csrf<input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="period" value="{{ $period }}"><div class="d-flex gap-2"><button class="btn btn-success" name="decision" value="APPROVE" {{ ($statement['billingStatus'] ?? '') !== 'CLOSED' ? 'disabled' : '' }}>Approve</button><button class="btn btn-danger" name="decision" value="REJECT">Reject</button></div></form></div>
@@ -80,6 +89,14 @@
     .billing-step-link strong,.billing-step-link small{display:block}
     .billing-step-link small{font-size:.71rem;color:#77818a;margin-top:.1rem}
     .billing-step-content{flex:1;min-width:0}
-    @media(max-width:767px){.billing-wizard{display:block}.billing-step-menu{flex-direction:row;overflow-x:auto;padding:0 0 .75rem;margin-bottom:1rem;border-right:0;border-bottom:1px solid #dfe3e6}.billing-step-link{flex:1 0 auto;white-space:nowrap}.billing-step-link small{display:none}}
+    .close-step-card{overflow:hidden;border:1px solid #e0e3e5;border-radius:.45rem;background:#f7f8f9}
+    .close-step-summary{display:flex;align-items:center;gap:.9rem;padding:1.1rem 1.2rem}
+    .close-step-icon{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:.45rem;background:#fff0d9;color:#d88a1d;font-size:1.2rem}
+    .close-step-amount{font-size:1.25rem;font-weight:700;color:#29323a;white-space:nowrap}
+    .close-step-footer{display:flex;align-items:center;gap:.65rem;padding:.7rem 1.2rem;border-top:1px solid #e0e3e5;background:#fff}
+    .btn-close-period{background:var(--elma-orange);border-color:var(--elma-orange);color:#33230e;font-weight:650;padding:.65rem 1rem}
+    .btn-close-period:hover{background:#f29b2b;border-color:#f29b2b;color:#33230e}
+    .billing-step-actions{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+    @media(max-width:767px){.billing-wizard{display:block}.billing-step-menu{flex-direction:row;overflow-x:auto;padding:0 0 .75rem;margin-bottom:1rem;border-right:0;border-bottom:1px solid #dfe3e6}.billing-step-link{flex:1 0 auto;white-space:nowrap}.billing-step-link small{display:none}.close-step-summary{padding:.9rem}.close-step-footer{align-items:flex-start;flex-direction:column}.billing-step-actions{flex-wrap:wrap}}
 </style>
 @endpush

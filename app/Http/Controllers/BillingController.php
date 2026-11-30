@@ -113,6 +113,16 @@ class BillingController extends Controller
         abort_if($data['period'] >= now()->format('Y-m'), 422, 'Only a finished month can be closed.');
         $this->authorizeAction($request, ['super_admin', 'operations_admin']);
         $operator = $this->operatorId($request);
+        if (!empty($data['clientId'])) {
+            try { $current = $gateway->billingForClient($data['clientId'], $data['period'], $operator); }
+            catch (Throwable $e) { report($e); return back()->withErrors(['gateway' => 'The billing statement could not be refreshed. No close request was sent.']); }
+            if (strtoupper((string)($current['billingStatus'] ?? '')) !== 'OPEN') {
+                return back()->withErrors(['gateway' => 'Only an open billing statement can be closed.']);
+            }
+            if ((int)($current['successfulTransactions'] ?? 0) < 1 || (float)($current['netPayable'] ?? 0) <= 0) {
+                return back()->withErrors(['gateway' => 'This statement has no successful transactions with a positive payable amount and is not eligible to close.']);
+            }
+        }
         $audit->record($request, 'billing.close', false, 'billing_period', $data['period'], empty($data['clientId']) ? 'Close all clients with activity.' : 'Close requested for the selected client.');
         try {
             $result = $gateway->closeBilling($data['period'], $data['clientId'] ?? null, $operator);
@@ -134,8 +144,11 @@ class BillingController extends Controller
         $current = null;
         try { $current = $gateway->billingForClient($data['clientId'], $data['period'], $operator); }
         catch (Throwable $e) { report($e); return back()->withErrors(['gateway' => 'The billing statement could not be refreshed. No decision was sent.']); }
-        if ($data['decision'] === 'APPROVE' && ($current['billingStatus'] ?? null) !== 'CLOSED') {
-            return back()->withErrors(['gateway' => 'Only a closed billing period can be approved.']);
+        if (strtoupper((string)($current['billingStatus'] ?? '')) !== 'CLOSED') {
+            return back()->withErrors(['gateway' => 'Only a closed billing statement can be approved or rejected.']);
+        }
+        if ((int)($current['successfulTransactions'] ?? 0) < 1 || (float)($current['netPayable'] ?? 0) <= 0) {
+            return back()->withErrors(['gateway' => 'This statement has no successful transactions with a positive payable amount and is not eligible for a decision.']);
         }
         $audit->record($request, 'billing.decision', false, 'billing_period', $data['clientId'].':'.$data['period'], 'Decision '.$data['decision'].' attempted.');
         try {
