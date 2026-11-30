@@ -41,6 +41,39 @@ class TransactionController extends Controller
         $payments = $result['payments'] ?? [];
         if (!is_array($payments)) $payments = [];
         $referenceBreakdowns = $feeBreakdown->forPayments($payments);
+        $statistics = ['totalAmount' => 0.0, 'nmbAmount' => 0.0, 'clientAmount' => 0.0, 'craftAmount' => 0.0, 'recordsRead' => 0, 'totalRecords' => 0, 'matchedRecords' => 0, 'partial' => false];
+        $statisticsError = null;
+        if (!$error) {
+            try {
+                $summaryFilters = array_diff_key($filters, ['page' => true, 'pageSize' => true]);
+                $summaryPageSize = 200;
+                $summaryFilters['pageSize'] = $summaryPageSize;
+                $firstSummaryPage = $gateway->payments($summaryFilters + ['page' => 1]);
+                $statistics['totalRecords'] = max(0, (int) ($firstSummaryPage['totalRecords'] ?? count($firstSummaryPage['payments'] ?? [])));
+                $totalPages = max(1, (int) ceil($statistics['totalRecords'] / $summaryPageSize));
+                $pagesToRead = min($totalPages, 50);
+                for ($summaryPage = 1; $summaryPage <= $pagesToRead; $summaryPage++) {
+                    $summaryResult = $summaryPage === 1 ? $firstSummaryPage : $gateway->payments($summaryFilters + ['page' => $summaryPage]);
+                    $summaryPayments = $summaryResult['payments'] ?? [];
+                    if (!is_array($summaryPayments) || $summaryPayments === []) break;
+                    $summaryBreakdowns = $feeBreakdown->forPayments($summaryPayments);
+                    foreach ($summaryPayments as $index => $payment) {
+                        $statistics['recordsRead']++;
+                        $statistics['totalAmount'] += (float) ($payment['amount'] ?? 0);
+                        $band = $summaryBreakdowns[$index] ?? null;
+                        if (!is_array($band)) continue;
+                        $statistics['matchedRecords']++;
+                        $statistics['nmbAmount'] += (float) $band['nmb_share'];
+                        $statistics['clientAmount'] += (float) $band['client_share'];
+                        $statistics['craftAmount'] += (float) $band['craft_share'];
+                    }
+                }
+                $statistics['partial'] = $statistics['totalRecords'] > $statistics['recordsRead'] || $totalPages > 50;
+            } catch (Throwable $e) {
+                report($e);
+                $statisticsError = 'Transaction statistics could not be calculated for all matching records.';
+            }
+        }
 
         return view('transactions.index', [
             'payments' => $payments,
@@ -50,6 +83,8 @@ class TransactionController extends Controller
             'error' => $error,
             'previousUrl' => $previousUrl,
             'nextUrl' => $nextUrl,
+            'statistics' => $statistics,
+            'statisticsError' => $statisticsError,
         ]);
     }
 

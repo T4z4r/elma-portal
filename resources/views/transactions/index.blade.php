@@ -16,6 +16,13 @@
 <div class="col-md-5 d-flex gap-2"><button class="btn btn-primary">Search</button><a class="btn btn-outline-secondary" href="{{ route('transactions.index') }}">Reset</a></div>
 </form></div>
 @if($error)<div class="alert alert-danger">{{ $error }}</div>@endif
+@if($statisticsError)<div class="alert alert-warning">{{ $statisticsError }}</div>@endif
+@if($statistics['partial'])<div class="alert alert-warning">Statistics include {{ number_format($statistics['recordsRead']) }} of {{ number_format($statistics['totalRecords']) }} matching transactions because the summary scan reached its limit.</div>@endif
+<div class="row g-3 mb-3">
+    @foreach([['Total Amount',$statistics['totalAmount']],['NMB Amount',$statistics['nmbAmount']],['Clients Amount',$statistics['clientAmount']],['Craft Amount',$statistics['craftAmount']]] as [$label,$amount])
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">{{ $label }} (TZS)</div><div class="value mt-2">{{ number_format((float)$amount,2) }}</div></div></div>
+    @endforeach
+</div>
 <div class="panel p-3"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="section-title">Payment records</div><span class="small-muted">{{ number_format($totalRecords) }} total matching records</span></div><a class="btn btn-outline-primary btn-sm" href="{{ route('transactions.export', $filters) }}"><i class="bi bi-download me-1"></i>Download CSV</a></div>@include('transactions._table',['payments'=>$payments,'referenceBreakdowns'=>$referenceBreakdowns])<div class="small-muted mt-2">CSV exports use the selected filters and include up to 2,000 records per download.</div></div>
 <div class="d-flex justify-content-between align-items-center mt-3"><span class="small-muted">Page {{ $filters['page'] }} of {{ max(1, (int) ceil($totalRecords / $filters['pageSize'])) }}</span><div class="d-flex gap-2">@if($previousUrl)<a class="btn btn-outline-primary btn-sm" href="{{ $previousUrl }}">Previous</a>@endif @if($nextUrl)<a class="btn btn-outline-primary btn-sm" href="{{ $nextUrl }}">Next</a>@endif</div></div>
 @endsection
