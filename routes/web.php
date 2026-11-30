@@ -27,6 +27,7 @@ Route::middleware(['auth', 'portal.admin'])->group(function () {
     Route::get('/database', [DatabaseBrowserController::class, 'index'])->name('database.index');
     Route::get('/database/{table}', [DatabaseBrowserController::class, 'show'])->name('database.show');
     Route::get('/clients', [ClientPortfolioController::class, 'index'])->name('clients.index');
+    Route::get('/clients/{clientId}', [ClientPortfolioController::class, 'show'])->where('clientId', '[^/]+')->name('clients.show');
     Route::get('/client-portfolio', fn (\Illuminate\Http\Request $request) => redirect()->route('clients.index', $request->query()))->name('clients.portfolio');
     Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
     Route::post('/billing/close', [BillingController::class, 'close'])->name('billing.close');
