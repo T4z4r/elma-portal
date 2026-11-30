@@ -8,16 +8,21 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         :root{--elma-orange:#ffac42;--elma-charcoal:#242b31;--elma-sidebar:#3c454e;--elma-gold:#d2a34f;--elma-blue:#2784c7;--elma-teal:#17aa9a;--muted:#69727a;--canvas:#d6d7d9}
+        html,body{height:100%;overflow:hidden}
         body{background:var(--canvas);color:#343b40;font-size:.9rem}
-        .sidebar{width:230px;background:var(--elma-charcoal);min-height:100vh;color:#e5e7e9;border-right:1px solid #1b2024}
+        .app-shell{height:100vh;overflow:hidden}
+        .sidebar{width:230px;height:100vh;flex:0 0 230px;background:var(--elma-charcoal);color:#e5e7e9;border-right:1px solid #1b2024}
         .brand{font-weight:700;letter-spacing:.01em}
         .sidebar .nav{gap:.3rem}
         .sidebar .nav-link{display:flex;align-items:center;gap:.58rem;color:#c7cbd0;border-radius:.25rem;padding:.42rem .55rem;margin:0;border:1px solid rgba(210,163,79,.46);font-size:.79rem;min-height:40px}
         .sidebar .nav-link:hover,.sidebar .nav-link.active{background:var(--elma-sidebar);color:#fff;border-color:var(--elma-gold);box-shadow:inset 3px 0 0 var(--elma-orange)}
         .sidebar .nav-link i{width:26px;height:26px;flex:0 0 26px;display:inline-grid;place-items:center;border-radius:4px;background:#171c20;color:#cbd0d4;border:1px solid rgba(255,255,255,.08);font-size:.82rem}
         .sidebar .nav-link:hover i,.sidebar .nav-link.active i{background:var(--elma-orange);border-color:var(--elma-orange);color:#fff}
-        .main{min-width:0;flex:1}
-        .topbar{background:var(--elma-orange);color:#fff;border-bottom:1px solid #e39a36;min-height:53px}
+        .main{min-width:0;min-height:0;height:100vh;flex:1;display:flex;flex-direction:column;overflow:hidden}
+        .topbar{flex:0 0 auto;background:var(--elma-orange);color:#fff;border-bottom:1px solid #e39a36;min-height:53px}
+        .page-titlebar{flex:0 0 auto}
+        .content-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+        .app-footer{flex:0 0 auto}
         .panel,.metric{background:#f7f7f8;border:1px solid #c8cacc;border-radius:.2rem;box-shadow:0 1px 3px rgba(27,32,36,.08)}
         .metric{padding:1.1rem;height:100%}.metric .label{color:var(--muted);font-size:.78rem}.metric .value{font-size:1.5rem;font-weight:650;letter-spacing:-.02em}
         .metric .icon{width:2.4rem;height:2.4rem;border-radius:.25rem;display:grid;place-items:center;background:#fff0d9;color:#dd942f}
@@ -32,13 +37,13 @@
         .sidebar-brand-logo{display:block;width:116px;max-width:100%;height:auto;object-fit:contain;object-position:left center}
         .page-titlebar{background:#e1e2e3;border-bottom:1px solid #c6c8ca}
         .small-muted{color:var(--muted);font-size:.8rem}
-        @media(max-width:900px){.sidebar{width:76px}.sidebar .nav-label,.sidebar .brand-text,.sidebar .nav-caption{display:none}.sidebar .nav-link{justify-content:center;padding:.5rem}.sidebar .nav-link i{width:34px;height:34px;flex-basis:34px;font-size:1rem}}
+        @media(max-width:900px){.sidebar{width:76px;flex-basis:76px}.sidebar .nav-label,.sidebar .brand-text,.sidebar .nav-caption{display:none}.sidebar .nav-link{justify-content:center;padding:.5rem}.sidebar .nav-link i{width:34px;height:34px;flex-basis:34px;font-size:1rem}}
         @media(max-width:575px){.sidebar{display:none}.main{width:100%}}
     </style>
     @stack('styles')
 </head>
 <body>
-<div class="d-flex">
+<div class="app-shell d-flex">
     <aside class="sidebar p-3">
         <a href="{{ route('dashboard') }}" class="text-decoration-none d-flex align-items-center mb-3 px-2 py-2 border-bottom" style="border-color:var(--elma-gold)!important">
             <img class="sidebar-brand-logo" src="{{ asset('elma-logo.svg') }}" alt="Elma Bank Portal">
@@ -66,13 +71,13 @@
             </div>
         </header>
         <div class="page-titlebar px-3 px-lg-4 py-3 d-flex justify-content-between align-items-center"><h1 class="h5 mb-0 fw-semibold">@yield('heading','Management Overview')</h1><div class="small-muted d-none d-sm-block">GEPG / LUKU &nbsp; / &nbsp; @yield('title','Dashboard')</div></div>
-        <div class="p-3 p-lg-4">
+        <div class="content-scroll p-3 p-lg-4">
             @if(session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
             @if($errors->any())<div class="alert alert-danger"><strong>Action could not be completed.</strong><ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
             @if(session('api_result'))<div class="panel p-3 mb-3"><div class="fw-semibold mb-2">Gateway result</div><p class="small-muted mb-0">The request was processed. Consult the batch or statement view for the current authoritative gateway state.</p></div>@endif
             @yield('content')
         </div>
-        <footer class="px-4 pb-4 small-muted">Management data is retrieved from the configured gateway API. Amounts are TZS unless stated otherwise.</footer>
+        <footer class="app-footer px-4 py-2 small-muted">Management data is retrieved from the configured gateway API. Amounts are TZS unless stated otherwise.</footer>
     </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
