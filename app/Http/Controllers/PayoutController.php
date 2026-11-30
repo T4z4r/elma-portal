@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Services\GatewayApiService;
 use App\Services\AuditService;
+use App\Services\ClientPortfolioReportService;
+use App\Services\ReferenceFeeBreakdownService;
 use App\Models\PayoutBatchReference;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -11,9 +13,15 @@ use Throwable;
 
 class PayoutController extends Controller
 {
-    public function index(Request $request, GatewayApiService $gateway)
+    public function index(Request $request, GatewayApiService $gateway, ClientPortfolioReportService $portfolio, ReferenceFeeBreakdownService $feeBreakdown)
     {
-        $batchId = $request->query('batchId', '');
+        $filters = $request->validate([
+            'batchId' => ['nullable', 'string', 'max:100'],
+            'period' => ['nullable', 'date_format:Y-m'],
+            'check' => ['nullable', 'boolean'],
+        ]);
+        $batchId = $filters['batchId'] ?? '';
+        $period = $filters['period'] ?? now()->subMonth()->format('Y-m');
         $batch = null; $error = null;
         if ($batchId) {
             $request->validate(['batchId' => ['required', 'string', 'max:100']]);
@@ -23,8 +31,48 @@ class PayoutController extends Controller
                 PayoutBatchReference::where('batch_id', $batchId)->update(['last_status' => $batch['status'] ?? data_get($batch, 'batch.status'), 'last_refreshed_at' => now()]);
             }
         }
+        $eligibleClients = [];
+        $eligibilityError = null;
+        $eligibilityChecked = $request->boolean('check');
+        $statementErrors = 0;
+        $scannedClients = 0;
+        $partial = false;
+        if ($eligibilityChecked) {
+            try {
+                $activity = $portfolio->forPeriod($period, $gateway, $feeBreakdown);
+                $partial = (bool) $activity['partial'];
+                $clientRows = $activity['clients'];
+                $clientIds = array_column($clientRows, 'clientId');
+                $scannedClients = count($clientIds);
+                $statements = $clientIds !== [] ? $gateway->billingForClients($clientIds, $period) : [];
+                foreach ($clientRows as $client) {
+                    $statement = $statements[$client['clientId']] ?? null;
+                    if (!is_array($statement) || isset($statement['_error'])) {
+                        $statementErrors++;
+                        continue;
+                    }
+                    $billingStatus = strtoupper((string) ($statement['billingStatus'] ?? ''));
+                    $paymentStatus = strtoupper((string) ($statement['paymentStatus'] ?? ''));
+                    $netPayable = (float) ($statement['netPayable'] ?? 0);
+                    if ($billingStatus !== 'APPROVED' || $netPayable <= 0 || in_array($paymentStatus, ['PAID', 'IN_PAYOUT', 'BANK_CONFIRMED', 'NOT_PAYABLE'], true)) {
+                        continue;
+                    }
+                    $eligibleClients[] = [
+                        'clientId' => $client['clientId'],
+                        'successfulTransactions' => $statement['successfulTransactions'] ?? $client['billingEligibleTransactions'] ?? 0,
+                        'clientCommission' => $statement['clientCommission'] ?? 0,
+                        'netPayable' => $netPayable,
+                        'billingStatus' => $billingStatus,
+                        'paymentStatus' => $paymentStatus !== '' ? $paymentStatus : 'PENDING',
+                    ];
+                }
+            } catch (Throwable $e) {
+                report($e);
+                $eligibilityError = 'Eligible clients could not be loaded. Check gateway connectivity and try again.';
+            }
+        }
         $knownBatches = PayoutBatchReference::latest()->limit(50)->get();
-        return view('payouts.index', compact('batchId', 'batch', 'error', 'knownBatches'));
+        return view('payouts.index', compact('batchId', 'batch', 'error', 'knownBatches', 'period', 'eligibleClients', 'eligibilityError', 'eligibilityChecked', 'statementErrors', 'scannedClients', 'partial'));
     }
 
     public function create(Request $request, GatewayApiService $gateway, AuditService $audit)

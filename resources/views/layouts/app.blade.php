@@ -62,7 +62,6 @@
             <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>
             <a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>
         </nav>
-        <div class="nav-caption text-uppercase px-2 py-2 mt-2 border-top">System Security</div>
         <form id="logout-form" method="POST" action="{{ route('logout') }}">@csrf</form>
     </aside>
     <main class="main">
