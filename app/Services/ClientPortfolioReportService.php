@@ -10,7 +10,7 @@ class ClientPortfolioReportService
     private const PAGE_SIZE = 200;
     private const MAX_PAYMENT_PAGES = 50;
 
-    public function forPeriod(string $period, GatewayApiService $gateway): array
+    public function forPeriod(string $period, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown): array
     {
         $firstDay = CarbonImmutable::createFromFormat('!Y-m', $period);
         $fromDate = $firstDay->toDateString();
@@ -31,19 +31,45 @@ class ClientPortfolioReportService
             $result = $page === 1 ? $first : $gateway->payments($filters + ['page' => $page]);
             $payments = $result['payments'] ?? [];
             if (!is_array($payments) || $payments === []) break;
+            $breakdowns = $feeBreakdown->forPayments($payments);
 
-            foreach ($payments as $payment) {
+            foreach ($payments as $index => $payment) {
                 $recordsRead++;
                 $clientId = trim((string) ($payment['clientId'] ?? ''));
                 if ($clientId === '') continue;
 
                 if (!isset($clients[$clientId])) {
-                    $clients[$clientId] = ['clientId' => $clientId, 'transactionCount' => 0, 'successfulTransactions' => 0, 'principalAmount' => 0.0, 'gatewayFees' => 0.0];
+                    $clients[$clientId] = [
+                        'clientId' => $clientId,
+                        'transactionCount' => 0,
+                        'successfulTransactions' => 0,
+                        'pendingTransactions' => 0,
+                        'billingEligibleTransactions' => 0,
+                        'principalAmount' => 0.0,
+                        'gatewayFees' => 0.0,
+                        'nmbShare' => 0.0,
+                        'craftSettlement' => 0.0,
+                        'craftShare' => 0.0,
+                        'clientShare' => 0.0,
+                    ];
                 }
                 $clients[$clientId]['transactionCount']++;
-                $clients[$clientId]['principalAmount'] += (float) ($payment['amount'] ?? 0);
-                $clients[$clientId]['gatewayFees'] += (float) ($payment['transactionFee'] ?? 0);
-                if (PaymentStatus::isSuccessful($payment['status'] ?? '')) $clients[$clientId]['successfulTransactions']++;
+                $status = PaymentStatus::normalize($payment['status'] ?? '');
+                if (PaymentStatus::isSuccessful($status)) $clients[$clientId]['successfulTransactions']++;
+                if ($status === 'PENDING') $clients[$clientId]['pendingTransactions']++;
+                // Billing only accrues fees for SUCCESS. ACCEPTED remains successful in the portal UI.
+                if ($status === 'SUCCESS') {
+                    $clients[$clientId]['billingEligibleTransactions']++;
+                    $clients[$clientId]['principalAmount'] += (float) ($payment['amount'] ?? 0);
+                    $clients[$clientId]['gatewayFees'] += (float) ($payment['transactionFee'] ?? 0);
+                    $band = $breakdowns[$index] ?? null;
+                    if (is_array($band)) {
+                        $clients[$clientId]['nmbShare'] += (float) $band['nmb_share'];
+                        $clients[$clientId]['craftSettlement'] += (float) $band['craft_settlement'];
+                        $clients[$clientId]['craftShare'] += (float) $band['craft_share'];
+                        $clients[$clientId]['clientShare'] += (float) $band['client_share'];
+                    }
+                }
             }
         }
 

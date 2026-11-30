@@ -15,7 +15,7 @@ class ClientPortfolioController extends Controller
     private const CLIENTS_PER_PAGE = 10;
     private const TRANSACTIONS_PER_PAGE = 20;
 
-    public function index(Request $request, GatewayApiService $gateway, ClientPortfolioReportService $reportService)
+    public function index(Request $request, GatewayApiService $gateway, ClientPortfolioReportService $reportService, ReferenceFeeBreakdownService $feeBreakdown)
     {
         $filters = $request->validate([
             'period' => ['nullable', 'date_format:Y-m'],
@@ -30,7 +30,7 @@ class ClientPortfolioController extends Controller
         $report = ['clients' => [], 'fromDate' => null, 'toDate' => null, 'totalRecords' => 0, 'recordsRead' => 0, 'partial' => false, 'pageLimit' => 10000];
 
         try {
-            $report = $reportService->forPeriod($period, $gateway);
+            $report = $reportService->forPeriod($period, $gateway, $feeBreakdown);
             $allClients = collect($report['clients']);
             $page = max(1, (int) ($filters['page'] ?? 1));
             $paginator = new LengthAwarePaginator(
