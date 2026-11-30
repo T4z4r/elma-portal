@@ -18,7 +18,7 @@ class BillingController extends Controller
             'clientId' => ['nullable', 'string', 'max:100'],
             'period' => ['nullable', 'date_format:Y-m'],
             'transactionPage' => ['nullable', 'integer', 'min:1'],
-            'step' => ['nullable', 'integer', 'between:1,3'],
+            'step' => ['nullable', 'integer', 'between:1,4'],
         ]);
         $statement = null; $error = null; $transactionsError = null;
         $transactions = []; $transactionBreakdowns = []; $transactionTotal = 0; $billableTransactionCount = 0;
