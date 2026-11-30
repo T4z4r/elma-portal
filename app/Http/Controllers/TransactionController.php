@@ -41,7 +41,7 @@ class TransactionController extends Controller
         $payments = $result['payments'] ?? [];
         if (!is_array($payments)) $payments = [];
         $referenceBreakdowns = $feeBreakdown->forPayments($payments);
-        $statistics = ['totalAmount' => 0.0, 'nmbAmount' => 0.0, 'clientAmount' => 0.0, 'craftAmount' => 0.0, 'recordsRead' => 0, 'totalRecords' => 0, 'matchedRecords' => 0, 'partial' => false];
+        $statistics = ['totalAmount' => 0.0, 'nmbAmount' => 0.0, 'clientAmount' => 0.0, 'craftAmount' => 0.0, 'recordsRead' => 0, 'totalRecords' => 0, 'successfulRecords' => 0, 'matchedRecords' => 0, 'partial' => false];
         $statisticsError = null;
         if (!$error) {
             try {
@@ -59,6 +59,8 @@ class TransactionController extends Controller
                     $summaryBreakdowns = $feeBreakdown->forPayments($summaryPayments);
                     foreach ($summaryPayments as $index => $payment) {
                         $statistics['recordsRead']++;
+                        if (!PaymentStatus::isSuccessful($payment['status'] ?? '')) continue;
+                        $statistics['successfulRecords']++;
                         $statistics['totalAmount'] += (float) ($payment['amount'] ?? 0);
                         $band = $summaryBreakdowns[$index] ?? null;
                         if (!is_array($band)) continue;

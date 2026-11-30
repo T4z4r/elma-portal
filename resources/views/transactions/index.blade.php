@@ -18,6 +18,7 @@
 @if($error)<div class="alert alert-danger">{{ $error }}</div>@endif
 @if($statisticsError)<div class="alert alert-warning">{{ $statisticsError }}</div>@endif
 @if($statistics['partial'])<div class="alert alert-warning">Statistics include {{ number_format($statistics['recordsRead']) }} of {{ number_format($statistics['totalRecords']) }} matching transactions because the summary scan reached its limit.</div>@endif
+<div class="small-muted mb-2">Statistics use {{ number_format($statistics['successfulRecords']) }} successful transactions out of {{ number_format($statistics['recordsRead']) }} scanned.</div>
 <div class="row g-3 mb-3">
     @foreach([['Total Amount',$statistics['totalAmount']],['NMB Amount',$statistics['nmbAmount']],['Clients Amount',$statistics['clientAmount']],['Craft Amount',$statistics['craftAmount']]] as [$label,$amount])
     <div class="col-6 col-xl-3"><div class="metric"><div class="label">{{ $label }} (TZS)</div><div class="value mt-2">{{ number_format((float)$amount,2) }}</div></div></div>
