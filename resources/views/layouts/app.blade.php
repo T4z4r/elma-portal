@@ -29,6 +29,9 @@
         .section-title{font-weight:650;font-size:1rem}
         .table thead th{color:#718096;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;font-weight:650;border-bottom-color:#e8edf3}
         .table td{vertical-align:middle}
+        .transaction-table{width:max-content;min-width:100%;white-space:nowrap}
+        .transaction-table th,.transaction-table td{white-space:nowrap}
+        .transaction-table .transaction-id{display:block;max-width:210px;overflow:hidden;text-overflow:ellipsis}
         .form-control,.form-select{border-color:#dce4ee}
         .btn-primary{background:var(--elma-blue);border-color:var(--elma-blue)}
         .btn-primary:hover{background:#176da9;border-color:#176da9}
