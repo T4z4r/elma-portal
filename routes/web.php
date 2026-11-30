@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ChargeController;
+use App\Http\Controllers\ChargeScheduleController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PayoutController;
@@ -33,4 +34,5 @@ Route::middleware(['auth', 'portal.admin'])->group(function () {
     Route::post('/payouts/{batchId}/refresh', [PayoutController::class, 'refresh'])->name('payouts.refresh');
     Route::post('/payouts/{batchId}/reconcile', [PayoutController::class, 'reconcile'])->name('payouts.reconcile');
     Route::get('/charges', [ChargeController::class, 'index'])->name('charges.index');
+    Route::get('/charges/reference-schedule', [ChargeScheduleController::class, 'index'])->name('charges.schedule');
 });

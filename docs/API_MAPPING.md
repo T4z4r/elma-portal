@@ -9,6 +9,8 @@ All routes below are relative to the configured gateway API prefix (`/api`). Req
 | Payment search | `GET api/v1/payments` | service, inclusive EAT dates, status, transactionId, page, pageSize (1–200), optional clientId | `payments[]`, `totalRecords`; only SUCCESS contributes to billing. |
 
 The portal's `Download CSV` action exports the selected payment filters using the same endpoint, paging at the documented maximum page size and capping each file at 2,000 rows. CSV text fields are protected against spreadsheet formula execution. The audit log records row count and whether the matching result exceeded the export cap.
+
+The separate Reference Charge Schedule page reads portal-owned seed data transcribed from API Reference v2.0, pages 13–14. It is informational only. `GET api/v1/charges` remains the authoritative source for current fee quotes; local reference rows do not configure the gateway.
 | Close billing | `POST api/v1/billing/close` | `{period, clientId?}` | only a finished month; omitted clientId closes every client with activity. |
 | Decide billing | `POST api/v1/billing/decision` | `{clientId, period, decision: APPROVE\|REJECT}` | operator must differ from closer; approval needs configured commission tax; REJECT reopens. |
 | Create payout | `POST api/v1/payouts` | `{period}` | returns batchId, status, beneficiaries / skipped clients; gateway submits once and does not blindly retry. |

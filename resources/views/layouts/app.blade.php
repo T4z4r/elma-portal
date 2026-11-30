@@ -50,9 +50,8 @@
             <a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" href="{{ route('clients.show') }}"><i class="bi bi-buildings"></i><span class="nav-label">Client Lookup</span></a>
             <a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>
             <a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>
-            <a class="nav-link {{ request()->routeIs('charges.*')?'active':'' }}" href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Charges & Fees</span></a>
-            <div class="nav-caption text-uppercase px-2 py-2 mt-2 border-top">Reports</div>
-            <a class="nav-link" href="{{ route('transactions.index') }}"><i class="bi bi-grid-3x3-gap-fill text-warning"></i><span class="nav-label">Reports · Gateway Activity</span></a>
+            <a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Charges & Fees</span></a>
+            <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>
             @if(strtolower((string) auth()->user()->role) === 'super_admin')<div class="nav-caption text-uppercase px-2 py-2 mt-2 border-top">Data tools</div><a class="nav-link {{ request()->routeIs('database.*')?'active':'' }}" href="{{ route('database.index') }}"><i class="bi bi-database-fill-gear"></i><span class="nav-label">Source DB Browser</span></a>@endif
         </nav>
         <div class="nav-caption text-uppercase px-2 py-2 mt-2 border-top">System Security</div>

@@ -31,6 +31,7 @@ See `.env.example`. Gateway configuration uses `GATEWAY_BASE_URL`, `GATEWAY_API_
 
 - Admin sign in, throttled login attempts, session regeneration, and logout
 - GEPG/LUKU payment search, client billing lookup, gateway fee quotes
+- Separate PDF-reference fee schedule page, seeded from API Reference v2.0
 - Monthly billing close and decision, with role checks and audit events
 - Payout creation, batch lookup/refresh/reconciliation, local batch references, and settlement evidence reference
 - Dashboard page summary with explicit current-page scope and refresh time
