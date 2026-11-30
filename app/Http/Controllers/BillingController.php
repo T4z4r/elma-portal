@@ -20,7 +20,7 @@ class BillingController extends Controller
             'transactionPage' => ['nullable', 'integer', 'min:1'],
         ]);
         $statement = null; $error = null; $transactionsError = null;
-        $transactions = []; $transactionBreakdowns = []; $transactionTotal = 0;
+        $transactions = []; $transactionBreakdowns = []; $transactionTotal = 0; $billableTransactionCount = 0;
         $previousTransactionsUrl = null; $nextTransactionsUrl = null;
         $clientId = trim((string) ($input['clientId'] ?? ''));
         $period = $input['period'] ?? now()->subMonth()->format('Y-m');
@@ -42,7 +42,9 @@ class BillingController extends Controller
                     $page = $lastPage;
                     $result = $gateway->payments($filters + ['page' => $page]);
                 }
-                $transactions = is_array($result['payments'] ?? null) ? $result['payments'] : [];
+                $payments = is_array($result['payments'] ?? null) ? $result['payments'] : [];
+                $transactions = array_values(array_filter($payments, fn (array $payment): bool => (float) ($payment['transactionFee'] ?? 0) > 0));
+                $billableTransactionCount = count($transactions);
                 $transactionBreakdowns = $feeBreakdown->forPayments($transactions);
                 $previousTransactionsUrl = $page > 1 ? route('billing.index', ['clientId' => $clientId, 'period' => $period, 'transactionPage' => $page - 1]) . '#billing-transactions' : null;
                 $nextTransactionsUrl = $page < $lastPage ? route('billing.index', ['clientId' => $clientId, 'period' => $period, 'transactionPage' => $page + 1]) . '#billing-transactions' : null;
@@ -56,6 +58,7 @@ class BillingController extends Controller
             'transactions' => $transactions,
             'transactionBreakdowns' => $transactionBreakdowns,
             'transactionTotal' => $transactionTotal,
+            'billableTransactionCount' => $billableTransactionCount,
             'transactionsError' => $transactionsError,
             'previousTransactionsUrl' => $previousTransactionsUrl,
             'nextTransactionsUrl' => $nextTransactionsUrl,

@@ -24,7 +24,7 @@
 </tbody></table></div></div>
 @endif
 @if($clientId)
-<div class="panel p-3 mb-3" id="billing-transactions"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="section-title">Billable transactions · {{ $clientId }}</div><div class="small-muted">{{ number_format($transactionTotal) }} SUCCESS transactions for {{ $period }}</div></div></div>
+<div class="panel p-3 mb-3" id="billing-transactions"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="section-title">Billable transactions · {{ $clientId }}</div><div class="small-muted">{{ number_format($billableTransactionCount) }} fee-bearing transactions shown · {{ number_format($transactionTotal) }} SUCCESS records for {{ $period }}</div></div></div>
 @if($transactionsError)<div class="alert alert-warning mb-0">{{ $transactionsError }}</div>@else
 @include('transactions._table',['payments'=>$transactions,'referenceBreakdowns'=>$transactionBreakdowns])
 @if($previousTransactionsUrl || $nextTransactionsUrl)<div class="d-flex justify-content-end gap-2 mt-3">@if($previousTransactionsUrl)<a class="btn btn-outline-secondary btn-sm" href="{{ $previousTransactionsUrl }}">Previous</a>@endif @if($nextTransactionsUrl)<a class="btn btn-outline-primary btn-sm" href="{{ $nextTransactionsUrl }}">Next</a>@endif</div>@endif
