@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -69,6 +70,43 @@ class GatewayApiService
     {
         $request = $operatorId === null ? $this->request() : $this->request($operatorId);
         return $this->unwrap($request->get('v1/billing', ['clientId' => $clientId, 'period' => $period]));
+    }
+
+    /** Fetch a bounded page of client statements with limited concurrency. */
+    public function billingForClients(array $clientIds, string $period): array
+    {
+        $this->request(); // Validate the shared gateway configuration before pooling.
+        $base = rtrim((string) config('gateway.base_url'), '/').'/'.trim(config('gateway.api_prefix'), '/').'/v1/billing';
+        $headers = ['X-Client-Id' => config('gateway.client_id'), 'X-Api-Key' => config('gateway.api_key'), 'Accept' => 'application/json'];
+        $results = [];
+
+        foreach (array_chunk(array_values($clientIds), 5) as $chunkIndex => $chunk) {
+            $responses = Http::pool(function (Pool $pool) use ($chunk, $chunkIndex, $headers, $base, $period) {
+                foreach ($chunk as $index => $clientId) {
+                    $pool->as('client_'.$chunkIndex.'_'.$index)
+                        ->withHeaders($headers)
+                        ->acceptJson()
+                        ->asJson()
+                        ->connectTimeout((int) config('gateway.connect_timeout', 10))
+                        ->timeout((int) config('gateway.timeout', 30))
+                        ->withOptions(['verify' => (bool) config('gateway.verify_ssl', true)])
+                        ->get($base, ['clientId' => $clientId, 'period' => $period]);
+                }
+            }, 5);
+
+            foreach ($chunk as $index => $clientId) {
+                $response = $responses['client_'.$chunkIndex.'_'.$index] ?? null;
+                try {
+                    if ($response instanceof \Throwable) throw $response;
+                    if (!$response instanceof Response) throw new RuntimeException('The billing response was unavailable.');
+                    $results[$clientId] = $this->unwrap($response);
+                } catch (\Throwable $exception) {
+                    $results[$clientId] = ['_error' => $exception->getMessage()];
+                }
+            }
+        }
+
+        return $results;
     }
 
     public function chargeQuote(string $service, string $amount): array

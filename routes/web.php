@@ -4,6 +4,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\ChargeController;
 use App\Http\Controllers\ChargeScheduleController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ClientPortfolioController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PayoutController;
 use App\Http\Controllers\TransactionController;
@@ -27,6 +28,7 @@ Route::middleware(['auth', 'portal.admin'])->group(function () {
     Route::get('/database', [DatabaseBrowserController::class, 'index'])->name('database.index');
     Route::get('/database/{table}', [DatabaseBrowserController::class, 'show'])->name('database.show');
     Route::get('/clients', [ClientController::class, 'show'])->name('clients.show');
+    Route::get('/client-portfolio', [ClientPortfolioController::class, 'index'])->name('clients.portfolio');
     Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
     Route::post('/billing/close', [BillingController::class, 'close'])->name('billing.close');
     Route::post('/billing/decision', [BillingController::class, 'decision'])->name('billing.decision');

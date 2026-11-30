@@ -47,7 +47,8 @@
         <nav class="nav flex-column">
             <a class="nav-link {{ request()->routeIs('dashboard')?'active':'' }}" href="{{ route('dashboard') }}"><i class="bi bi-house-door-fill"></i><span class="nav-label">Home / Dashboard</span></a>
             <a class="nav-link {{ request()->routeIs('transactions.*')?'active':'' }}" href="{{ route('transactions.index') }}"><i class="bi bi-arrow-left-right"></i><span class="nav-label">GEPG / LUKU Transactions</span></a>
-            <a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" href="{{ route('clients.show') }}"><i class="bi bi-buildings"></i><span class="nav-label">Client Lookup</span></a>
+            <a class="nav-link {{ request()->routeIs('clients.show')?'active':'' }}" href="{{ route('clients.show') }}"><i class="bi bi-buildings"></i><span class="nav-label">Client Lookup</span></a>
+            <a class="nav-link {{ request()->routeIs('clients.portfolio')?'active':'' }}" href="{{ route('clients.portfolio') }}"><i class="bi bi-people"></i><span class="nav-label">Client Portfolio</span></a>
             <a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>
             <a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>
             <a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Charges & Fees</span></a>
