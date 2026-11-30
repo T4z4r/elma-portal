@@ -20,7 +20,6 @@
     <div><h2 class="h4 fw-bold mb-1">Published fee bands</h2><div class="small-muted">Reference schedule with NMB and Craft Silicon settlement split</div></div>
     <a class="btn btn-outline-primary btn-sm" href="{{ route('charges.index') }}"><i class="bi bi-calculator me-1"></i>Get live fee quote</a>
 </div>
-<div class="alert alert-warning"><strong>Reference schedule only.</strong> NMB retains 60% of each fee. The remaining 40% is the Craft settlement, split 20% to Craft Silicon and 80% to the client. Gateway configuration may change; use the live quote page and gateway API as the authoritative current charge.</div>
 <ul class="nav fee-tabs" aria-label="Reference fee schedule services">
     <li class="nav-item"><a class="nav-link {{ $service==='ALL'?'active':'' }}" href="{{ route('charges.schedule',['service'=>'ALL']) }}" @if($service==='ALL') aria-current="page" @endif><span class="tab-icon"><i class="bi bi-grid"></i></span><span>All services</span><span class="tab-count">26</span></a></li>
     <li class="nav-item"><a class="nav-link {{ $service==='GEPG'?'active':'' }}" href="{{ route('charges.schedule',['service'=>'GEPG']) }}" @if($service==='GEPG') aria-current="page" @endif><span class="tab-icon"><i class="bi bi-bank"></i></span><span>GEPG</span><span class="tab-count">10 bands</span></a></li>
