@@ -18,12 +18,14 @@ class BillingController extends Controller
             'clientId' => ['nullable', 'string', 'max:100'],
             'period' => ['nullable', 'date_format:Y-m'],
             'transactionPage' => ['nullable', 'integer', 'min:1'],
+            'step' => ['nullable', 'integer', 'between:1,3'],
         ]);
         $statement = null; $error = null; $transactionsError = null;
         $transactions = []; $transactionBreakdowns = []; $transactionTotal = 0; $billableTransactionCount = 0;
         $previousTransactionsUrl = null; $nextTransactionsUrl = null;
         $clientId = trim((string) ($input['clientId'] ?? ''));
         $period = $input['period'] ?? now()->subMonth()->format('Y-m');
+        $step = !empty($input['clientId']) && !empty($input['period']) ? max(2, (int) ($input['step'] ?? 2)) : 1;
         if (!empty($input['clientId']) && !empty($input['period'])) {
             try { $statement = $gateway->billingForClient($input['clientId'], $input['period']); }
             catch (Throwable $e) { report($e); $error = 'Billing data could not be loaded. Check the client, period, and gateway configuration.'; }
@@ -54,6 +56,7 @@ class BillingController extends Controller
             'statement' => $statement,
             'clientId' => $clientId,
             'period' => $period,
+            'step' => $step,
             'error' => $error,
             'transactions' => $transactions,
             'transactionBreakdowns' => $transactionBreakdowns,
