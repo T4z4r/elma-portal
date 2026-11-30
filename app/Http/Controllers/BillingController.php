@@ -4,28 +4,61 @@ namespace App\Http\Controllers;
 
 use App\Services\GatewayApiService;
 use App\Services\AuditService;
+use App\Services\ReferenceFeeBreakdownService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class BillingController extends Controller
 {
-    public function index(Request $request, GatewayApiService $gateway)
+    public function index(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
     {
         $input = $request->validate([
             'clientId' => ['nullable', 'string', 'max:100'],
             'period' => ['nullable', 'date_format:Y-m'],
+            'transactionPage' => ['nullable', 'integer', 'min:1'],
         ]);
-        $statement = null; $error = null;
+        $statement = null; $error = null; $transactionsError = null;
+        $transactions = []; $transactionBreakdowns = []; $transactionTotal = 0;
+        $previousTransactionsUrl = null; $nextTransactionsUrl = null;
+        $clientId = trim((string) ($input['clientId'] ?? ''));
+        $period = $input['period'] ?? now()->subMonth()->format('Y-m');
         if (!empty($input['clientId']) && !empty($input['period'])) {
             try { $statement = $gateway->billingForClient($input['clientId'], $input['period']); }
             catch (Throwable $e) { report($e); $error = 'Billing data could not be loaded. Check the client, period, and gateway configuration.'; }
+
+            try {
+                $start = CarbonImmutable::createFromFormat('!Y-m', $period);
+                $fromDate = $start->toDateString();
+                $toDate = $start->format('Y-m') === now()->format('Y-m') ? now()->toDateString() : $start->endOfMonth()->toDateString();
+                $page = max(1, (int) ($input['transactionPage'] ?? 1));
+                $pageSize = 20;
+                $filters = ['clientId' => $clientId, 'service' => 'ALL', 'status' => 'SUCCESS', 'fromDate' => $fromDate, 'toDate' => $toDate, 'pageSize' => $pageSize];
+                $result = $gateway->payments($filters + ['page' => $page]);
+                $transactionTotal = max(0, (int) ($result['totalRecords'] ?? count($result['payments'] ?? [])));
+                $lastPage = max(1, (int) ceil($transactionTotal / $pageSize));
+                if ($page > $lastPage) {
+                    $page = $lastPage;
+                    $result = $gateway->payments($filters + ['page' => $page]);
+                }
+                $transactions = is_array($result['payments'] ?? null) ? $result['payments'] : [];
+                $transactionBreakdowns = $feeBreakdown->forPayments($transactions);
+                $previousTransactionsUrl = $page > 1 ? route('billing.index', ['clientId' => $clientId, 'period' => $period, 'transactionPage' => $page - 1]) . '#billing-transactions' : null;
+                $nextTransactionsUrl = $page < $lastPage ? route('billing.index', ['clientId' => $clientId, 'period' => $period, 'transactionPage' => $page + 1]) . '#billing-transactions' : null;
+            } catch (Throwable $e) { report($e); $transactionsError = 'Billable transactions could not be loaded for this client and period.'; }
         }
         return view('billing.index', [
             'statement' => $statement,
-            'clientId' => $input['clientId'] ?? '',
-            'period' => $input['period'] ?? now()->subMonth()->format('Y-m'),
+            'clientId' => $clientId,
+            'period' => $period,
             'error' => $error,
+            'transactions' => $transactions,
+            'transactionBreakdowns' => $transactionBreakdowns,
+            'transactionTotal' => $transactionTotal,
+            'transactionsError' => $transactionsError,
+            'previousTransactionsUrl' => $previousTransactionsUrl,
+            'nextTransactionsUrl' => $nextTransactionsUrl,
         ]);
     }
 

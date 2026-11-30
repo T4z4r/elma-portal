@@ -18,11 +18,21 @@
 <tr><th class="text-muted fw-normal">{{ $label }}</th><td class="text-end fw-semibold">{{ in_array($key,['successfulTransactions','taxStatus','billingStatus','paymentStatus'])?($statement[$key]??'—'):(is_null($statement[$key]??null)?'—':'TZS '.number_format((float)$statement[$key],2)) }}</td></tr>
 @endforeach
 </tbody></table></div></div>
+@endif
+@if($clientId)
+<div class="panel p-3 mb-3" id="billing-transactions"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="section-title">Billable transactions · {{ $clientId }}</div><div class="small-muted">{{ number_format($transactionTotal) }} SUCCESS transactions for {{ $period }}</div></div></div>
+@if($transactionsError)<div class="alert alert-warning mb-0">{{ $transactionsError }}</div>@else
+@include('transactions._table',['payments'=>$transactions,'referenceBreakdowns'=>$transactionBreakdowns])
+@if($previousTransactionsUrl || $nextTransactionsUrl)<div class="d-flex justify-content-end gap-2 mt-3">@if($previousTransactionsUrl)<a class="btn btn-outline-secondary btn-sm" href="{{ $previousTransactionsUrl }}">Previous</a>@endif @if($nextTransactionsUrl)<a class="btn btn-outline-primary btn-sm" href="{{ $nextTransactionsUrl }}">Next</a>@endif</div>@endif
+@endif
+</div>
+@endif
+@if($statement)
 <div class="row g-3">
 <div class="col-lg-6"><div class="panel p-3 h-100"><div class="section-title mb-2">Close billing period</div><p class="small-muted">Only a finished month can be closed. Leave Client ID empty to close every client with activity.</p><p class="small">Scope: <strong>{{ $clientId ?: 'All clients with activity' }}</strong> · {{ $period }} · operator {{ auth()->user()->operator_id ?: 'not configured' }}</p><form method="POST" action="{{ route('billing.close') }}" onsubmit="return confirm('Close {{ $period }} for {{ $clientId ?: 'all clients with activity' }}? The API creates a snapshot.');">@csrf<input type="hidden" name="period" value="{{ $period }}"><input type="hidden" name="clientId" value="{{ $clientId }}"><button class="btn btn-outline-primary" {{ $period >= now()->format('Y-m')?'disabled':'' }}>Close period</button></form></div></div>
 <div class="col-lg-6"><div class="panel p-3 h-100"><div class="section-title mb-2">Approve or reject statement</div><p class="small-muted">Approval requires an approved commission tax rule and a different operator from the one who closed the period.</p><p class="small">Decision target: <strong>{{ $clientId ?: 'Select a client first' }}</strong> · {{ $period }} · operator {{ auth()->user()->operator_id ?: 'not configured' }}</p><form method="POST" action="{{ route('billing.decision') }}" onsubmit="return confirm('Submit the selected billing decision for {{ $clientId }} / {{ $period }}?');">@csrf<input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="period" value="{{ $period }}"><div class="d-flex gap-2"><button class="btn btn-success" name="decision" value="APPROVE" {{ empty($clientId) || ($statement['billingStatus'] ?? '') !== 'CLOSED' ? 'disabled' : '' }}>Approve</button><button class="btn btn-outline-danger" name="decision" value="REJECT" {{ empty($clientId)?'disabled':'' }}>Reject</button></div></form></div></div>
 </div>
-@else
+@elseif(!$clientId)
 <div class="panel p-4 text-center text-muted">Enter a Client ID and period to retrieve a statement. The API reference does not define a client-list endpoint.</div>
 @endif
 @endsection
