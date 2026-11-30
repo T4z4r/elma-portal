@@ -61,7 +61,7 @@
             <a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" href="{{ route('clients.index') }}"><i class="bi bi-people"></i><span class="nav-label">Clients</span></a>
             <a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>
             <a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>
-            <a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Charges & Fees</span></a>
+            <a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
             <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>
             <a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>
         </nav>
@@ -97,6 +97,17 @@
             : form.querySelector('button[type="submit"]:not(:disabled)');
 
         if (!button || button.disabled) return;
+
+        // Disabled submit buttons are omitted from form data, so preserve their
+        // name/value first (e.g. the billing decision selected by the user).
+        if (button.name) {
+            const submittedValue = document.createElement('input');
+            submittedValue.type = 'hidden';
+            submittedValue.name = button.name;
+            submittedValue.value = button.value;
+            form.appendChild(submittedValue);
+            button.removeAttribute('name');
+        }
 
         button.disabled = true;
         button.setAttribute('aria-busy', 'true');
