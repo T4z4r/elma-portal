@@ -79,7 +79,6 @@
             @if(session('api_result'))<div class="panel p-3 mb-3"><div class="fw-semibold mb-2">Gateway result</div><p class="small-muted mb-0">The request was processed. Consult the batch or statement view for the current authoritative gateway state.</p></div>@endif
             @yield('content')
         </div>
-        <footer class="app-footer px-4 py-2 small-muted">Management data is retrieved from the configured gateway API. Amounts are TZS unless stated otherwise.</footer>
     </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
