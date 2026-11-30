@@ -2,8 +2,8 @@
 @section('title','GEPG & LUKU operations')
 @section('heading','GEPG & LUKU operations')
 @section('content')
-<div class="mb-3"><h4 class="fw-bold mb-1">Payment and callback operations</h4><div class="small-muted">Each request from the Postman collection has its own operation card.</div></div>
-<div class="alert alert-warning"><strong>Payment actions can initiate transactions.</strong> Callback actions can change gateway payment status. Review the request body and gateway response for each operation.</div>
+<div class="mb-3"><h4 class="fw-bold mb-1">Payment and callback operations</h4><div class="small-muted">Use the fields on each operation card. Bill, charge, and payout rows can be added as needed.</div></div>
+<div class="alert alert-warning"><strong>Payment actions can initiate transactions.</strong> Callback actions can change gateway payment status. Check account and reference values before submitting.</div>
 @if($result)<div class="panel p-3 mb-3"><div class="d-flex justify-content-between align-items-center mb-2"><div class="section-title">Most recent gateway response</div><span class="badge text-bg-success">HTTP {{ $result['status'] }}</span></div>@if($result['correlation_id'])<div class="small-muted mb-2">Reference: {{ $result['correlation_id'] }}</div>@endif<pre class="response-json mb-0">{{ json_encode($result['body'], JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE) }}</pre></div>@endif
 <ul class="nav nav-tabs operation-tabs mb-3" role="tablist">
     <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#gepg-operations" type="button">GEPG <span class="badge rounded-pill">5</span></button></li>
@@ -16,14 +16,37 @@
         <div class="row g-3">
             @foreach($operations as $key=>$operation)
                 @if(str_starts_with($key,$prefix.'.'))
+                @php($form=$forms[$key])
+                @php($formKey=str_replace('.','_',$key))
                 <div class="col-xl-6"><div class="panel h-100 p-3 operation-card">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2"><div class="section-title">{{ $operation['label'] }}</div><span class="badge text-bg-light border">{{ $operation['verb'] }}</span></div>
                     <div class="small-muted font-monospace mb-3">{{ $operation['path'] }}</div>
                     <form method="POST" action="{{ route('payment-tests.send') }}">@csrf<input type="hidden" name="operation" value="{{ $key }}">
-                        <label class="form-label small fw-semibold" for="payload-{{ $key }}">Request body (JSON)</label>
-                        <textarea id="payload-{{ $key }}" name="payloads[{{ $key }}]" class="form-control font-monospace payload-editor" rows="11" spellcheck="false" required>{{ old('payloads.'.$key, json_encode($examples[$key], JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)) }}</textarea>
-                        @error('payload_'.$key)<div class="text-danger small mt-1">{{ $message }}</div>@enderror
-                        @error('payloads.'.$key)<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                        <div class="row g-2">
+                            @foreach($form['fields'] as $field)
+                            @php($oldKey='fields.'.$formKey.'.'.$field['name'])
+                            <div class="col-md-6"><label class="form-label small fw-semibold" for="{{ $formKey }}-{{ $field['name'] }}">{{ $field['label'] }}</label><input class="form-control form-control-sm" id="{{ $formKey }}-{{ $field['name'] }}" name="fields[{{ $formKey }}][{{ $field['name'] }}]" type="{{ $field['type'] }}" value="{{ old($oldKey,$field['default']) }}" @if($field['type']==='number' && $field['step']!=='') step="{{ $field['step'] }}" @endif @if(in_array('required',$field['rules'],true)) required @endif></div>
+                            @endforeach
+                        </div>
+                        @foreach($form['repeaters'] ?? [] as $repeater)
+                        @php($repeaterName='fields['.$formKey.']['.$repeater['name'].']')
+                        @php($repeaterOld='fields.'.$formKey.'.'.$repeater['name'])
+                        <div class="form-repeater mt-3" data-repeater data-next-index="{{ count($repeater['defaults']) }}">
+                            <div class="d-flex justify-content-between align-items-center mb-2"><div class="small fw-semibold">{{ $repeater['label'] }}</div><button type="button" class="btn btn-outline-secondary btn-sm" data-add-row><i class="bi bi-plus-lg me-1"></i>Add row</button></div>
+                            <div data-rows>
+                                @foreach(old($repeaterOld,$repeater['defaults']) as $rowIndex=>$row)
+                                <div class="row g-2 align-items-end repeater-row mb-2">
+                                    @foreach($repeater['fields'] as $field)
+                                    @php($oldKey=$repeaterOld.'.'.$rowIndex.'.'.$field['name'])
+                                    <div class="col"><label class="form-label small">{{ $field['label'] }}</label><input class="form-control form-control-sm" name="{{ $repeaterName }}[{{ $rowIndex }}][{{ $field['name'] }}]" type="{{ $field['type'] }}" value="{{ old($oldKey,$row[$field['name']] ?? $field['default']) }}" @if($field['type']==='number' && $field['step']!=='') step="{{ $field['step'] }}" @endif @if(in_array('required',$field['rules'],true)) required @endif></div>
+                                    @endforeach
+                                    <div class="col-auto"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove row"><i class="bi bi-trash"></i></button></div>
+                                </div>
+                                @endforeach
+                            </div>
+                            <template data-row-template><div class="row g-2 align-items-end repeater-row mb-2">@foreach($repeater['fields'] as $field)<div class="col"><label class="form-label small">{{ $field['label'] }}</label><input class="form-control form-control-sm" name="{{ $repeaterName }}[__INDEX__][{{ $field['name'] }}]" type="{{ $field['type'] }}" @if($field['type']==='number' && $field['step']!=='') step="{{ $field['step'] }}" @endif @if(in_array('required',$field['rules'],true)) required @endif></div>@endforeach<div class="col-auto"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove row"><i class="bi bi-trash"></i></button></div></div></template>
+                        </div>
+                        @endforeach
                         <div class="d-flex justify-content-between align-items-center gap-2 mt-3"><span class="small-muted">{{ $operation['changes_state']?'May change payment records':'Lookup request' }}</span><button class="btn btn-sm btn-primary"><i class="bi bi-play-fill me-1"></i>Run operation</button></div>
                     </form>
                 </div></div>
@@ -35,5 +58,20 @@
 </div>
 @endsection
 @push('styles')<style>
-.operation-tabs{border-bottom:1px solid #c8cacc;gap:.45rem}.operation-tabs .nav-link{color:#68737c;border:1px solid #d3d8dc;border-radius:.35rem .35rem 0 0;background:#edf0f2;padding:.7rem 1rem;font-weight:650}.operation-tabs .nav-link.active{color:#27323a;background:#fff;border-color:#c8cacc #c8cacc #fff;box-shadow:inset 0 3px 0 var(--elma-orange)}.operation-tabs .badge{background:#dfe5e8;color:#51606a;margin-left:.35rem}.operation-card{border-top:3px solid #e0a13e}.payload-editor{font-size:.78rem;min-height:210px}.response-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#20272d;color:#e7edf2;padding:1rem;border-radius:.35rem;max-height:560px;overflow:auto}
+.operation-tabs{border-bottom:1px solid #c8cacc;gap:.45rem}.operation-tabs .nav-link{color:#68737c;border:1px solid #d3d8dc;border-radius:.35rem .35rem 0 0;background:#edf0f2;padding:.7rem 1rem;font-weight:650}.operation-tabs .nav-link.active{color:#27323a;background:#fff;border-color:#c8cacc #c8cacc #fff;box-shadow:inset 0 3px 0 var(--elma-orange)}.operation-tabs .badge{background:#dfe5e8;color:#51606a;margin-left:.35rem}.operation-card{border-top:3px solid #e0a13e}.repeater-row{padding:.7rem;background:#f1f3f4;border-radius:.35rem}.response-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#20272d;color:#e7edf2;padding:1rem;border-radius:.35rem;max-height:560px;overflow:auto}
 </style>@endpush
+@push('scripts')<script>
+document.addEventListener('click', event => {
+    const add = event.target.closest('[data-add-row]');
+    if (add) {
+        const repeater = add.closest('[data-repeater]');
+        const index = Number(repeater.dataset.nextIndex || 0);
+        const fragment = repeater.querySelector('[data-row-template]').content.cloneNode(true);
+        fragment.querySelectorAll('[name]').forEach(input => input.name = input.name.replaceAll('__INDEX__', String(index)));
+        repeater.querySelector('[data-rows]').append(fragment);
+        repeater.dataset.nextIndex = String(index + 1);
+    }
+    const remove = event.target.closest('[data-remove-row]');
+    if (remove) remove.closest('.repeater-row').remove();
+});
+</script>@endpush
