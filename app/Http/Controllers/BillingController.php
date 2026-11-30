@@ -25,8 +25,8 @@ class BillingController extends Controller
         $previousTransactionsUrl = null; $nextTransactionsUrl = null;
         $clientId = trim((string) ($input['clientId'] ?? ''));
         $period = $input['period'] ?? now()->subMonth()->format('Y-m');
-        $step = !empty($input['clientId']) && !empty($input['period']) ? max(2, (int) ($input['step'] ?? 2)) : 1;
-        if (!empty($input['clientId']) && !empty($input['period'])) {
+        $step = !empty($input['clientId']) && !empty($input['period']) ? (int) ($input['step'] ?? 2) : 1;
+        if (!empty($input['clientId']) && !empty($input['period']) && $step > 1) {
             try { $statement = $gateway->billingForClient($input['clientId'], $input['period']); }
             catch (Throwable $e) { report($e); $error = 'Billing data could not be loaded. Check the client, period, and gateway configuration.'; }
 
