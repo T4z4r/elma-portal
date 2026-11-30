@@ -34,7 +34,7 @@ The Postman collection's payment initiation and callback operations are availabl
 
 - Admin sign in, throttled login attempts, session regeneration, and logout
 - GEPG/LUKU payment search, client billing lookup, gateway fee quotes
-- Client portfolio report with period transaction totals, client commission, and per-client billing/payment status
+- Clients page with lookup, transaction details, client commission, and billing/payment status
 - Separate PDF-reference fee schedule page, seeded from API Reference v2.0
 - Monthly billing close and decision, with role checks and audit events
 - Payout creation, batch lookup/refresh/reconciliation, local batch references, and settlement evidence reference
@@ -53,7 +53,7 @@ The Postman collection's payment initiation and callback operations are availabl
 
 ## Important limitations
 
-There is no documented gateway client directory, payout batch list, or dashboard aggregate endpoint. The client portfolio derives client IDs from payment records in the selected period, so clients with no transactions in that period are not listed; billing statements are fetched for the ten clients on the visible page. Transaction scanning is capped at 10,000 records per report and visibly marked partial above that. The payout screen remembers batch IDs the portal receives; dashboard figures cover one page of up to 200 transactions. The portal never treats a submitted payout as paid. A human must independently verify the settlement debit before reconciliation.
+There is no documented gateway client directory, payout batch list, or dashboard aggregate endpoint. The Clients page derives report IDs from payment records in the selected period, so clients with no transactions in that period are not listed; billing statements are fetched for the ten clients on the visible page. A client ID lookup also loads its monthly statement and transactions. Transaction scanning is capped at 10,000 records per report and visibly marked partial above that. The payout screen remembers batch IDs the portal receives; dashboard figures cover one page of up to 200 transactions. The portal never treats a submitted payout as paid. A human must independently verify the settlement debit before reconciliation.
 
 ## Source database browser
 
