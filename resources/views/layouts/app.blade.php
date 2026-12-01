@@ -77,6 +77,7 @@
             <a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" data-page-loader href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
             <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" data-page-loader href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>
             <a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" data-page-loader href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>
+            @if(auth()->user()?->role === 'super_admin')<a class="nav-link {{ request()->routeIs('users.*')?'active':'' }}" data-page-loader href="{{ route('users.index') }}"><i class="bi bi-person-gear"></i><span class="nav-label">User Management</span></a>@endif
         </nav>
         <form id="logout-form" method="POST" action="{{ route('logout') }}">@csrf</form>
     </aside>
@@ -84,7 +85,7 @@
         <header class="topbar px-3 px-lg-4 py-2 d-flex justify-content-between align-items-center">
             <div class="fw-bold">Elma Bank Portal</div>
             <div class="d-flex align-items-center gap-3">
-                <div class="dropdown"><button class="btn btn-sm text-white dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-lock me-1"></i>{{ auth()->user()->name ?? 'Portal Admin' }}</button><ul class="dropdown-menu dropdown-menu-end"><li><span class="dropdown-item-text small">{{ str_replace('_', ' ', auth()->user()->role ?? 'administrator') }}</span></li><li><hr class="dropdown-divider"></li><li><button form="logout-form" class="dropdown-item">Sign out</button></li></ul></div>
+                <div class="dropdown"><button class="btn btn-sm text-white dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-lock me-1"></i>{{ auth()->user()->name ?? 'Portal Admin' }}</button><ul class="dropdown-menu dropdown-menu-end"><li><span class="dropdown-item-text small">{{ str_replace('_', ' ', auth()->user()->role ?? 'administrator') }}</span></li><li><a class="dropdown-item" href="{{ route('password.change') }}"><i class="bi bi-key me-2"></i>Change password</a></li><li><hr class="dropdown-divider"></li><li><button form="logout-form" class="dropdown-item">Sign out</button></li></ul></div>
             </div>
         </header>
         <div class="page-titlebar px-3 px-lg-4 py-3 d-flex justify-content-between align-items-center"><h1 class="h5 mb-0 fw-semibold">@yield('heading','Management Overview')</h1><div class="small-muted d-none d-sm-block">GEPG / LUKU &nbsp; / &nbsp; @yield('title','Dashboard')</div></div>

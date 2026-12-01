@@ -9,6 +9,8 @@ use App\Http\Controllers\PayoutController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\DatabaseBrowserController;
 use App\Http\Controllers\PaymentTestController;
+use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,7 +22,9 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->midd
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
-Route::middleware(['auth', 'portal.admin'])->group(function () {
+Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(function () {
+    Route::get('/password/change', [PasswordController::class, 'edit'])->name('password.change');
+    Route::post('/password/change', [PasswordController::class, 'update'])->name('password.change.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
@@ -41,4 +45,12 @@ Route::middleware(['auth', 'portal.admin'])->group(function () {
     Route::get('/payment-test-console', [PaymentTestController::class, 'index'])->name('payment-tests.index');
     Route::post('/payment-test-console/presets', [PaymentTestController::class, 'savePreset'])->name('payment-tests.presets.store');
     Route::post('/payment-test-console', [PaymentTestController::class, 'send'])->middleware('throttle:10,1')->name('payment-tests.send');
+
+    Route::middleware('portal.super-admin')->group(function () {
+        Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+        Route::put('/users/{user}/password', [UserManagementController::class, 'resetPassword'])->name('users.password.reset');
+    });
 });
