@@ -39,5 +39,6 @@ Route::middleware(['auth', 'portal.admin'])->group(function () {
     Route::get('/charges', [ChargeController::class, 'index'])->name('charges.index');
     Route::get('/charges/reference-schedule', [ChargeScheduleController::class, 'index'])->name('charges.schedule');
     Route::get('/payment-test-console', [PaymentTestController::class, 'index'])->name('payment-tests.index');
+    Route::post('/payment-test-console/presets', [PaymentTestController::class, 'savePreset'])->name('payment-tests.presets.store');
     Route::post('/payment-test-console', [PaymentTestController::class, 'send'])->middleware('throttle:10,1')->name('payment-tests.send');
 });

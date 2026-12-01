@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PaymentTestOperation;
+use App\Models\PaymentTestPreset;
 use App\Services\AuditService;
 use App\Services\PaymentTestApiService;
 use Illuminate\Http\Request;
@@ -15,11 +16,52 @@ class PaymentTestController extends Controller
 {
     public function index()
     {
+        $presets = PaymentTestPreset::query()->where('user_id', auth()->id())->orderBy('name')->get()->groupBy('operation');
+
         return view('payment-tests.index', [
             'operations' => PaymentTestApiService::OPERATIONS,
             'forms' => $this->forms(),
             'history' => PaymentTestOperation::query()->where('user_id', auth()->id())->latest()->limit(20)->get(),
+            'presets' => $presets,
         ]);
+    }
+
+    public function savePreset(Request $request)
+    {
+        $data = $request->validate([
+            'operation' => ['required', Rule::in(array_keys(PaymentTestApiService::OPERATIONS))],
+            'preset_name' => ['required', 'string', 'max:80'],
+            'fields' => ['required', 'array'],
+        ]);
+
+        $operation = $data['operation'];
+        $form = $this->forms()[$operation];
+        $presetName = trim($data['preset_name']);
+        if ($presetName === '') {
+            throw ValidationException::withMessages(['preset_name' => 'Enter a name for this saved variable set.']);
+        }
+        $prefix = str_replace('.', '_', $operation);
+        $fields = (array) ($data['fields'][$prefix] ?? []);
+        $allowed = collect($form['fields'])->pluck('name')->all();
+        $savedFields = array_intersect_key($fields, array_flip($allowed));
+        foreach ($form['repeaters'] ?? [] as $repeater) {
+            $allowedRows = collect($repeater['fields'])->pluck('name')->all();
+            $rows = $fields[$repeater['name']] ?? [];
+            if (!is_array($rows)) {
+                throw ValidationException::withMessages(['fields.'.$repeater['name'] => 'Repeater values must be a list of rows.']);
+            }
+            $savedFields[$repeater['name']] = array_map(
+                fn ($row) => is_array($row) ? array_intersect_key($row, array_flip($allowedRows)) : [],
+                array_slice($rows, 0, 20)
+            );
+        }
+
+        PaymentTestPreset::updateOrCreate(
+            ['user_id' => $request->user()->id, 'operation' => $operation, 'name' => $presetName],
+            ['fields' => $savedFields]
+        );
+
+        return redirect()->route('payment-tests.index')->with('success', 'Test variables saved for '.$operation.'.');
     }
 
     public function send(Request $request, PaymentTestApiService $gateway, AuditService $audit)

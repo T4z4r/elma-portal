@@ -23,7 +23,12 @@
                 <div class="col-xl-6"><div class="panel h-100 p-3 operation-card">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2"><div class="section-title">{{ $operation['label'] }}</div><span class="badge text-bg-light border">{{ $operation['verb'] }}</span></div>
                     <div class="small-muted font-monospace mb-3">{{ $operation['path'] }}</div>
-                    <form method="POST" action="{{ route('payment-tests.send') }}">@csrf<input type="hidden" name="operation" value="{{ $key }}">
+                    <form id="{{ $formKey }}" method="POST" action="{{ route('payment-tests.send') }}">@csrf<input type="hidden" name="operation" value="{{ $key }}">
+                        @if(($presets[$key] ?? collect())->isNotEmpty())
+                        <div class="d-flex flex-wrap align-items-end gap-2 mb-3"><div class="flex-grow-1"><label class="form-label small fw-semibold" for="preset-{{ $formKey }}">Saved variable sets</label><select class="form-select form-select-sm" id="preset-{{ $formKey }}" data-load-preset><option value="">Choose a saved set</option>@foreach($presets[$key] as $preset)<option value="{{ $preset->id }}" data-fields="{{ json_encode($preset->fields, JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_HEX_TAG) }}">{{ $preset->name }}</option>@endforeach</select></div><button type="button" class="btn btn-sm btn-outline-primary" data-apply-preset>Reuse variables</button></div>
+                        @else
+                        <div class="d-flex flex-wrap align-items-end gap-2 mb-3"><div class="flex-grow-1"><label class="form-label small fw-semibold" for="preset-{{ $formKey }}">Saved variable sets</label><select class="form-select form-select-sm" id="preset-{{ $formKey }}" data-load-preset disabled><option value="">No saved sets yet</option></select></div><button type="button" class="btn btn-sm btn-outline-primary" data-apply-preset disabled>Reuse variables</button></div>
+                        @endif
                         <div class="row g-2">
                             @foreach($form['fields'] as $field)
                             @php($oldKey='fields.'.$formKey.'.'.$field['name'])
@@ -49,7 +54,7 @@
                             <template data-row-template><div class="row g-2 align-items-end repeater-row mb-2">@foreach($repeater['fields'] as $field)<div class="col"><label class="form-label small">{{ $field['label'] }}</label><input class="form-control form-control-sm" name="{{ $repeaterName }}[__INDEX__][{{ $field['name'] }}]" type="{{ $field['type'] }}" @if($field['type']==='number' && $field['step']!=='') step="{{ $field['step'] }}" @endif @if(in_array('required',$field['rules'],true)) required @endif></div>@endforeach<div class="col-auto"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove row"><i class="bi bi-trash"></i></button></div></div></template>
                         </div>
                         @endforeach
-                        <div class="d-flex justify-content-between align-items-center gap-2 mt-3"><span class="small-muted">{{ $operation['changes_state']?'May change payment records':'Lookup request' }}</span><button class="btn btn-sm btn-primary"><i class="bi bi-play-fill me-1"></i>Run operation</button></div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-3"><span class="small-muted">{{ $operation['changes_state']?'May change payment records':'Lookup request' }}</span><div class="d-flex flex-wrap align-items-end gap-2"><div><label class="form-label small mb-1" for="preset-name-{{ $formKey }}">Save variables as</label><input class="form-control form-control-sm" id="preset-name-{{ $formKey }}" name="preset_name" maxlength="80" placeholder="e.g. Test client"></div><button class="btn btn-sm btn-outline-primary" type="submit" formaction="{{ route('payment-tests.presets.store') }}" formmethod="POST" name="save_preset" value="1"><i class="bi bi-bookmark-plus me-1"></i>Save variables</button><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-play-fill me-1"></i>Run operation</button></div></div>
                     </form>
                 </div></div>
                 @endif
@@ -74,6 +79,41 @@
 </style>@endpush
 @push('scripts')<script>
 document.addEventListener('click', event => {
+    const applyPreset = event.target.closest('[data-apply-preset]');
+    if (applyPreset) {
+        const form = applyPreset.closest('form');
+        const select = form?.querySelector('[data-load-preset]');
+        const option = select?.selectedOptions[0];
+        if (!option?.dataset.fields) return;
+        const fields = JSON.parse(option.dataset.fields);
+        const setValue = (name, value) => {
+            const input = Array.from(form.querySelectorAll('[name]')).find(candidate => candidate.name === name);
+            if (input) input.value = value ?? '';
+        };
+        Object.entries(fields).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+                const repeater = form.querySelector('[data-repeater]');
+                if (!repeater) return;
+                const rows = repeater.querySelector('[data-rows]');
+                const template = repeater.querySelector('[data-row-template]');
+                rows.querySelectorAll('.repeater-row').forEach(row => row.remove());
+                const savedRows = value.length ? value : [{}];
+                savedRows.forEach((row, index) => {
+                    const fragment = template.content.cloneNode(true);
+                    fragment.querySelectorAll('[name]').forEach(input => {
+                        input.name = input.name.replaceAll('__INDEX__', String(index));
+                        const match = input.name.match(/\[([a-zA-Z0-9_]+)\]$/);
+                        if (match) input.value = row[match[1]] ?? '';
+                    });
+                    rows.append(fragment);
+                });
+                repeater.dataset.nextIndex = String(savedRows.length);
+            } else {
+                setValue(`fields[${form.querySelector('[name="operation"]').value.replaceAll('.', '_')}][${key}]`, value);
+            }
+        });
+        return;
+    }
     const add = event.target.closest('[data-add-row]');
     if (add) {
         const repeater = add.closest('[data-repeater]');
@@ -86,4 +126,8 @@ document.addEventListener('click', event => {
     const remove = event.target.closest('[data-remove-row]');
     if (remove) remove.closest('.repeater-row').remove();
 });
+document.querySelectorAll('[data-load-preset]').forEach(select => select.addEventListener('change', () => {
+    const button = select.closest('form')?.querySelector('[data-apply-preset]');
+    if (button) button.disabled = !select.selectedOptions[0]?.dataset.fields;
+}));
 </script>@endpush
