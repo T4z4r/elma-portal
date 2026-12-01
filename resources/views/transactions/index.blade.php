@@ -21,7 +21,7 @@
 <div class="small-muted mb-2">Statistics use {{ number_format($statistics['successfulRecords']) }} successful transactions out of {{ number_format($statistics['recordsRead']) }} scanned.</div>
 <div class="row g-3 mb-3">
     @foreach([['Total Amount',$statistics['totalAmount']],['NMB Amount',$statistics['nmbAmount']],['Clients Amount',$statistics['clientAmount']],['Craft Amount',$statistics['craftAmount']]] as [$label,$amount])
-    <div class="col-6 col-xl-3"><div class="metric"><div class="label">{{ $label }} (TZS)</div><div class="value mt-2">{{ number_format((float)$amount,2) }}</div></div></div>
+    <div class="col-6 col-xl-3"><article class="dash-stat" style="--stat-color:{{ ['#2784c7','#168f73','#d58b25','#b7791f'][$loop->index] }}"><div class="d-flex justify-content-between align-items-start gap-2"><div class="min-w-0"><div class="dash-stat-label">{{ $label }} (TZS)</div><div class="dash-stat-value">{{ number_format((float)$amount,2) }}</div></div><div class="dash-stat-icon"><i class="bi {{ ['bi-cash-stack','bi-bank','bi-people','bi-building'][$loop->index] }}"></i></div></div></article></div>
     @endforeach
 </div>
 <div class="panel p-3"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="section-title">Payment records</div><span class="small-muted">{{ number_format($totalRecords) }} total matching records</span></div><a class="btn btn-outline-primary btn-sm" href="{{ route('transactions.export', $filters) }}"><i class="bi bi-download me-1"></i>Download CSV</a></div>@include('transactions._table',['payments'=>$payments,'referenceBreakdowns'=>$referenceBreakdowns])</div>
