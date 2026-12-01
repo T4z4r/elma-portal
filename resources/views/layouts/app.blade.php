@@ -43,6 +43,9 @@
         .sidebar-brand-logo{display:block;width:116px;max-width:100%;height:auto;object-fit:contain;object-position:left center}
         .page-titlebar{background:#e1e2e3;border-bottom:1px solid #c6c8ca}
         .small-muted{color:var(--muted);font-size:.8rem}
+        .page-loader{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;background:rgba(36,43,49,.46);backdrop-filter:blur(2px)}
+        .page-loader.is-visible{display:flex}
+        .page-loader-card{display:flex;align-items:center;gap:.8rem;padding:1rem 1.25rem;border-radius:.45rem;background:#fff;box-shadow:0 10px 35px rgba(0,0,0,.22);font-weight:600;color:#343b40}
         @media(max-width:900px){.sidebar{width:76px;flex-basis:76px}.sidebar .nav-label,.sidebar .brand-text,.sidebar .nav-caption{display:none}.sidebar .nav-link{justify-content:center;padding:.5rem}.sidebar .nav-link i{width:34px;height:34px;flex-basis:34px;font-size:1rem}}
         @media(max-width:575px){.sidebar{display:none}.main{width:100%}}
     </style>
@@ -56,14 +59,14 @@
         </a>
         <div class="nav-caption text-uppercase px-2 py-2 mb-0 border-top border-bottom">Navigation</div>
         <nav class="nav flex-column">
-            <a class="nav-link {{ request()->routeIs('dashboard')?'active':'' }}" href="{{ route('dashboard') }}"><i class="bi bi-house-door-fill"></i><span class="nav-label">Dashboard</span></a>
-            <a class="nav-link {{ request()->routeIs('transactions.*')?'active':'' }}" href="{{ route('transactions.index') }}"><i class="bi bi-arrow-left-right"></i><span class="nav-label">Transactions</span></a>
-            <a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" href="{{ route('clients.index') }}"><i class="bi bi-people"></i><span class="nav-label">Clients</span></a>
-            <a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>
-            <a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>
-            <a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
-            <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>
-            <a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>
+            <a class="nav-link {{ request()->routeIs('dashboard')?'active':'' }}" data-page-loader href="{{ route('dashboard') }}"><i class="bi bi-house-door-fill"></i><span class="nav-label">Dashboard</span></a>
+            <a class="nav-link {{ request()->routeIs('transactions.*')?'active':'' }}" data-page-loader href="{{ route('transactions.index') }}"><i class="bi bi-arrow-left-right"></i><span class="nav-label">Transactions</span></a>
+            <a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" data-page-loader href="{{ route('clients.index') }}"><i class="bi bi-people"></i><span class="nav-label">Clients</span></a>
+            <a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" data-page-loader href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>
+            <a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" data-page-loader href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>
+            <a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" data-page-loader href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
+            <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" data-page-loader href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>
+            <a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" data-page-loader href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>
         </nav>
         <form id="logout-form" method="POST" action="{{ route('logout') }}">@csrf</form>
     </aside>
@@ -83,7 +86,9 @@
         </div>
     </main>
 </div>
+<div class="page-loader" id="page-loader" aria-live="polite" aria-hidden="true"><div class="page-loader-card"><span class="spinner-border text-primary" role="status" aria-hidden="true"></span><span>Loading page…</span></div></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 @stack('scripts')
 <script>
     document.addEventListener('submit', function (event) {
@@ -98,20 +103,44 @@
 
         if (!button || button.disabled) return;
 
-        // Disabled submit buttons are omitted from form data, so preserve their
-        // name/value first (e.g. the billing decision selected by the user).
-        if (button.name) {
-            const submittedValue = document.createElement('input');
-            submittedValue.type = 'hidden';
-            submittedValue.name = button.name;
-            submittedValue.value = button.value;
-            form.appendChild(submittedValue);
-            button.removeAttribute('name');
+        // Only login shows submit loading feedback. Other forms retain their normal behavior.
+        if (form.matches('[data-login-form]')) {
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Signing in…';
+            return;
         }
 
-        button.disabled = true;
-        button.setAttribute('aria-busy', 'true');
-        button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading…';
+    });
+
+    const pageLoader = document.getElementById('page-loader');
+    document.querySelectorAll('[data-page-loader]').forEach(link => link.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const target = new URL(link.href, window.location.href);
+        if (target.origin !== window.location.origin || target.href === window.location.href) return;
+        pageLoader?.classList.add('is-visible');
+        pageLoader?.setAttribute('aria-hidden', 'false');
+    }));
+
+    document.addEventListener('submit', async event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+        if (form.dataset.confirming === 'true') return;
+        event.preventDefault();
+        const result = await Swal.fire({
+            title: form.dataset.confirmTitle || 'Are you sure?',
+            text: form.dataset.confirm,
+            icon: form.dataset.confirmIcon || 'warning',
+            showCancelButton: true,
+            confirmButtonText: form.dataset.confirmButton || 'Continue',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: form.dataset.confirmColor || '#2784c7',
+            reverseButtons: true,
+            focusCancel: true
+        });
+        if (!result.isConfirmed) return;
+        form.dataset.confirming = 'true';
+        form.requestSubmit(event.submitter instanceof HTMLButtonElement ? event.submitter : undefined);
     });
 </script>
 </body></html>

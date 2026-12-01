@@ -38,7 +38,7 @@
             @if($errors->any())
                 <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
             @endif
-            <form method="POST" action="{{ route('login.store') }}">@csrf
+            <form method="POST" action="{{ route('login.store') }}" data-login-form>@csrf
                 <div class="field-row">
                     <span class="field-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
                     <input id="email" class="form-control" type="email" name="email" value="{{ old('email') }}" autocomplete="username" aria-label="Email" placeholder="ADMIN" required autofocus>
