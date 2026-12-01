@@ -46,7 +46,17 @@
         .page-loader{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;background:rgba(36,43,49,.46);backdrop-filter:blur(2px)}
         .page-loader.is-visible{display:flex}
         .page-loader-card{display:flex;align-items:center;gap:.8rem;padding:1rem 1.25rem;border-radius:.45rem;background:#fff;box-shadow:0 10px 35px rgba(0,0,0,.22);font-weight:600;color:#343b40}
+        .portal-tabs{display:flex;gap:7px;flex-wrap:wrap;border:0;margin-bottom:18px}
+        .portal-tabs .nav-item{margin:0}
+        .portal-tabs .nav-link{display:flex;align-items:center;gap:9px;padding:10px 16px;border:1px solid #d6d9dc;border-radius:5px;background:#f4f5f6;color:#545c63;font-size:.83rem;font-weight:650;transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
+        .portal-tabs .nav-link:hover{background:#fff;border-color:#efb35f;color:#333}
+        .portal-tabs .nav-link.active{background:#fff7eb;border-color:#f0a137;color:#74480b;box-shadow:inset 0 -3px 0 #f0a137}
+        .portal-tabs .tab-icon{width:27px;height:27px;display:grid;place-items:center;background:#fff;border:1px solid #e5e7e9;border-radius:4px;color:#70777c}
+        .portal-tabs .nav-link.active .tab-icon{background:#f0a137;border-color:#f0a137;color:#fff}
+        .portal-tabs .tab-count,.portal-tabs .badge{margin-left:3px;padding:2px 7px;border:0;border-radius:10px;background:#e8eaec;color:#5b6268;font-size:.68rem;font-weight:700}
+        .portal-tabs .nav-link.active .tab-count,.portal-tabs .nav-link.active .badge{background:#f4d6a9;color:#74480b}
         @media(max-width:900px){.sidebar{width:76px;flex-basis:76px}.sidebar .nav-label,.sidebar .brand-text,.sidebar .nav-caption{display:none}.sidebar .nav-link{justify-content:center;padding:.5rem}.sidebar .nav-link i{width:34px;height:34px;flex-basis:34px;font-size:1rem}}
+        @media(max-width:460px){.portal-tabs{display:grid;grid-template-columns:1fr}.portal-tabs .nav-link{justify-content:space-between}}
         @media(max-width:575px){.sidebar{display:none}.main{width:100%}}
     </style>
     @stack('styles')

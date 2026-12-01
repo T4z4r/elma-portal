@@ -6,7 +6,7 @@
 <div class="mb-3"><h4 class="fw-bold mb-1">Payment and callback operations</h4><div class="small-muted">Unique IDs are generated for you. Each request and response is saved in your operation history.</div></div>
 <div class="alert alert-warning"><strong>Payment actions can initiate transactions.</strong> Callback actions can change gateway payment status. Check account and reference values before submitting.</div>
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
-<ul class="nav nav-tabs operation-tabs mb-3" role="tablist">
+<ul class="nav portal-tabs mb-3" role="tablist">
     <li class="nav-item"><button class="nav-link {{ $showHistoryTab?'':'active' }}" data-bs-toggle="tab" data-bs-target="#gepg-operations" type="button">GEPG <span class="badge rounded-pill">5</span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#luku-operations" type="button">LUKU <span class="badge rounded-pill">6</span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#nmb-operations" type="button">NMB <span class="badge rounded-pill">1</span></button></li>
@@ -70,7 +70,7 @@
 @endforeach
 @endsection
 @push('styles')<style>
-.operation-tabs{border-bottom:1px solid #c8cacc;gap:.45rem}.operation-tabs .nav-link{color:#68737c;border:1px solid #d3d8dc;border-radius:.35rem .35rem 0 0;background:#edf0f2;padding:.7rem 1rem;font-weight:650}.operation-tabs .nav-link.active{color:#27323a;background:#fff;border-color:#c8cacc #c8cacc #fff;box-shadow:inset 0 3px 0 var(--elma-orange)}.operation-tabs .badge{background:#dfe5e8;color:#51606a;margin-left:.35rem}.operation-card{border-top:3px solid #e0a13e}.repeater-row{padding:.7rem;background:#f1f3f4;border-radius:.35rem}.response-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#20272d;color:#e7edf2;padding:1rem;border-radius:.35rem;max-height:560px;overflow:auto}
+.operation-card{border-top:3px solid #e0a13e}.repeater-row{padding:.7rem;background:#f1f3f4;border-radius:.35rem}.response-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#20272d;color:#e7edf2;padding:1rem;border-radius:.35rem;max-height:560px;overflow:auto}
 </style>@endpush
 @push('scripts')<script>
 document.addEventListener('click', event => {
