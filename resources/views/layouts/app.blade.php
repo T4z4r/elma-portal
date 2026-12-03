@@ -77,7 +77,7 @@
             @can('charges.view')<a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" data-page-loader href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
             <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" data-page-loader href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>@endcan
             @can('payment-tests.view')<a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" data-page-loader href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>@endcan
-            @can('users.manage')<a class="nav-link {{ request()->routeIs('users.*')?'active':'' }}" data-page-loader href="{{ route('users.index') }}"><i class="bi bi-person-gear"></i><span class="nav-label">User Management</span></a>@endcan
+            @can('users.manage')<a class="nav-link {{ request()->routeIs('users.*')?'active':'' }}" data-page-loader href="{{ route('users.index') }}"><i class="bi bi-person-gear"></i><span class="nav-label">User Management</span></a><a class="nav-link {{ request()->routeIs('settings.invoice-branding.*')?'active':'' }}" data-page-loader href="{{ route('settings.invoice-branding.edit') }}"><i class="bi bi-palette"></i><span class="nav-label">Invoice Branding</span></a>@endcan
         </nav>
         <form id="logout-form" method="POST" action="{{ route('logout') }}">@csrf</form>
     </aside>

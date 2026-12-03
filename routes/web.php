@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingInvoiceController;
+use App\Http\Controllers\InvoiceBrandingController;
 use App\Http\Controllers\ChargeController;
 use App\Http\Controllers\ChargeScheduleController;
 use App\Http\Controllers\ClientPortfolioController;
@@ -64,5 +65,7 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
         Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
         Route::put('/users/{user}/password', [UserManagementController::class, 'resetPassword'])->name('users.password.reset');
+        Route::get('/settings/invoice-branding', [InvoiceBrandingController::class, 'edit'])->name('settings.invoice-branding.edit');
+        Route::put('/settings/invoice-branding', [InvoiceBrandingController::class, 'update'])->name('settings.invoice-branding.update');
     });
 });

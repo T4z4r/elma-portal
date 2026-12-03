@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BillingInvoice;
+use App\Models\InvoiceBrandingSetting;
 use App\Services\AuditService;
 use App\Services\GatewayApiService;
 use Illuminate\Http\Request;
@@ -44,7 +45,8 @@ class BillingInvoiceController extends Controller
 
     public function show(BillingInvoice $invoice)
     {
-        return view('billing.invoice', compact('invoice'));
+        $branding = InvoiceBrandingSetting::query()->first();
+        return view('billing.invoice', compact('invoice', 'branding'));
     }
 
     public function share(Request $request, BillingInvoice $invoice, AuditService $audit)
@@ -66,6 +68,7 @@ class BillingInvoiceController extends Controller
         $invoice = BillingInvoice::query()->where('share_token_hash', hash('sha256', $token))->firstOrFail();
         abort_if(!$invoice->share_expires_at || $invoice->share_expires_at->isPast(), 404);
 
-        return view('billing.invoice', compact('invoice'))->with('shared', true);
+        $branding = InvoiceBrandingSetting::query()->first();
+        return view('billing.invoice', compact('invoice', 'branding'))->with('shared', true);
     }
 }
