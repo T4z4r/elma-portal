@@ -46,6 +46,8 @@ class TransactionController extends Controller
         if (!$error) {
             try {
                 $summaryFilters = array_diff_key($filters, ['page' => true, 'pageSize' => true]);
+                // The summary describes successful payment volume regardless of the table's status filter.
+                $summaryFilters['status'] = 'ALL';
                 $summaryPageSize = 200;
                 $summaryFilters['pageSize'] = $summaryPageSize;
                 $firstSummaryPage = $gateway->payments($summaryFilters + ['page' => 1]);
@@ -53,17 +55,20 @@ class TransactionController extends Controller
                 $totalPages = max(1, (int) ceil($statistics['totalRecords'] / $summaryPageSize));
                 $pagesToRead = min($totalPages, 50);
                 for ($summaryPage = 1; $summaryPage <= $pagesToRead; $summaryPage++) {
-                    $summaryResult = $summaryPage === 1 ? $firstSummaryPage : $gateway->payments($summaryFilters + ['page' => $summaryPage]);
+                    $summaryResult = $summaryPage === 1 ? $firstSummaryPage : $gateway->payments(array_merge($summaryFilters, ['page' => $summaryPage]));
                     $summaryPayments = $summaryResult['payments'] ?? [];
                     if (!is_array($summaryPayments) || $summaryPayments === []) break;
+                    $statistics['recordsRead'] += count($summaryPayments);
                     $summaryBreakdowns = $feeBreakdown->forPayments($summaryPayments);
                     foreach ($summaryPayments as $index => $payment) {
-                        $statistics['recordsRead']++;
                         if (!PaymentStatus::isSuccessful($payment['status'] ?? '')) continue;
                         $statistics['successfulRecords']++;
                         $statistics['totalAmount'] += (float) ($payment['amount'] ?? 0);
                         $band = $summaryBreakdowns[$index] ?? null;
-                        if (!is_array($band)) continue;
+                        if (!is_array($band)) {
+                            $statistics['unmatchedRecords']++;
+                            continue;
+                        }
                         $statistics['matchedRecords']++;
                         $statistics['nmbAmount'] += (float) $band['nmb_share'];
                         $statistics['clientAmount'] += (float) $band['client_share'];
