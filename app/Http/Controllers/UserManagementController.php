@@ -39,7 +39,9 @@ class UserManagementController extends Controller
             'role' => ['required', Rule::in(self::ROLES)],
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
+        $role = $data['role'];
         $user = User::create($data + ['is_admin' => true, 'is_active' => true, 'password_change_required' => true]);
+        $user->assignRole($role);
         $audit->record($request, 'user.create', true, 'user', (string) $user->id, 'Created '.$user->role.' account; password change required at first sign-in.');
         return redirect()->route('users.index')->with('success', 'User created. They must change the temporary password at first sign-in.');
     }
@@ -63,6 +65,7 @@ class UserManagementController extends Controller
             if ($user->{$field} !== $data[$field]) $changed[] = $field;
         }
         $user->fill($data + ['is_admin' => true])->save();
+        $user->syncRoles([$data['role']]);
         $audit->record($request, 'user.update', true, 'user', (string) $user->id, 'Updated account fields: '.($changed ? implode(', ', $changed) : 'no changes').'.');
         return redirect()->route('users.index')->with('success', 'User account updated.');
     }
@@ -77,8 +80,9 @@ class UserManagementController extends Controller
 
     private function guardLastSuperAdmin(User $user, string $newRole, bool $active): void
     {
-        if ($user->role === 'super_admin' && $user->is_active && ($newRole !== 'super_admin' || !$active)) {
-            $activeSuperAdmins = User::query()->where('role', 'super_admin')->where('is_active', true)->count();
+        $isSuperAdmin = $user->hasRole('super_admin') || $user->is_admin && $user->role === 'super_admin';
+        if ($isSuperAdmin && $user->is_active && ($newRole !== 'super_admin' || !$active)) {
+            $activeSuperAdmins = User::query()->where('is_active', true)->where(fn ($query) => $query->where('role', 'super_admin')->where('is_admin', true)->orWhereHas('roles', fn ($roles) => $roles->where('name', 'super_admin')))->count();
             if ($activeSuperAdmins <= 1) {
                 throw ValidationException::withMessages(['role' => 'The last active Super Admin cannot be deactivated or demoted.']);
             }

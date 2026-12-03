@@ -139,6 +139,6 @@ class DatabaseBrowserController extends Controller
 
     private function ensureSuperAdmin(Request $request): void
     {
-        abort_unless(strtolower((string) $request->user()->role) === 'super_admin', 403, 'Only super admins can browse the source database.');
+        abort_unless($request->user()->can('database.view') || $request->user()->is_admin && $request->user()->role === 'super_admin', 403, 'Your account cannot browse the source database.');
     }
 }

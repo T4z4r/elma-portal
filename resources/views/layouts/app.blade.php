@@ -70,14 +70,14 @@
         <div class="nav-caption text-uppercase px-2 py-2 mb-0 border-top border-bottom">Navigation</div>
         <nav class="nav flex-column">
             <a class="nav-link {{ request()->routeIs('dashboard')?'active':'' }}" data-page-loader href="{{ route('dashboard') }}"><i class="bi bi-house-door-fill"></i><span class="nav-label">Dashboard</span></a>
-            <a class="nav-link {{ request()->routeIs('transactions.*')?'active':'' }}" data-page-loader href="{{ route('transactions.index') }}"><i class="bi bi-arrow-left-right"></i><span class="nav-label">Transactions</span></a>
-            <a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" data-page-loader href="{{ route('clients.index') }}"><i class="bi bi-people"></i><span class="nav-label">Clients</span></a>
-            <a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" data-page-loader href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>
-            <a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" data-page-loader href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>
-            <a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" data-page-loader href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
-            <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" data-page-loader href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>
-            <a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" data-page-loader href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>
-            @if(auth()->user()?->role === 'super_admin')<a class="nav-link {{ request()->routeIs('users.*')?'active':'' }}" data-page-loader href="{{ route('users.index') }}"><i class="bi bi-person-gear"></i><span class="nav-label">User Management</span></a>@endif
+            @can('transactions.view')<a class="nav-link {{ request()->routeIs('transactions.*')?'active':'' }}" data-page-loader href="{{ route('transactions.index') }}"><i class="bi bi-arrow-left-right"></i><span class="nav-label">Transactions</span></a>@endcan
+            @can('clients.view')<a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" data-page-loader href="{{ route('clients.index') }}"><i class="bi bi-people"></i><span class="nav-label">Clients</span></a>@endcan
+            @can('billing.view')<a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" data-page-loader href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>@endcan
+            @can('payouts.view')<a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" data-page-loader href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>@endcan
+            @can('charges.view')<a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" data-page-loader href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
+            <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" data-page-loader href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>@endcan
+            @can('payment-tests.view')<a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" data-page-loader href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>@endcan
+            @can('users.manage')<a class="nav-link {{ request()->routeIs('users.*')?'active':'' }}" data-page-loader href="{{ route('users.index') }}"><i class="bi bi-person-gear"></i><span class="nav-label">User Management</span></a>@endcan
         </nav>
         <form id="logout-form" method="POST" action="{{ route('logout') }}">@csrf</form>
     </aside>

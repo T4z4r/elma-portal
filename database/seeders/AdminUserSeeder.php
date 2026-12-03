@@ -47,7 +47,7 @@ class AdminUserSeeder extends Seeder
             throw new RuntimeException('PORTAL_ADMIN_OPERATOR_ID is already assigned to another account. Choose a unique operator ID.');
         }
 
-        User::create([
+        $user = User::create([
             'name' => $name,
             'email' => $email,
             'password' => Hash::make($password),
@@ -56,6 +56,7 @@ class AdminUserSeeder extends Seeder
             'role' => 'super_admin',
             'is_active' => true,
         ]);
+        $user->assignRole('super_admin');
 
         $operatorNote = $operatorId === '' ? ' Financial actions requiring a gateway operator ID will remain unavailable until one is assigned.' : '';
         $this->command?->info("Initial super admin created for {$email}.".$operatorNote);

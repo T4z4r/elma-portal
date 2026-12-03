@@ -28,6 +28,7 @@ class PaymentTestController extends Controller
 
     public function savePreset(Request $request)
     {
+        abort_unless($request->user()->can('payment-tests.presets.manage'), 403);
         $data = $request->validate([
             'operation' => ['required', Rule::in(array_keys(PaymentTestApiService::OPERATIONS))],
             'preset_name' => ['required', 'string', 'max:80'],
@@ -66,6 +67,7 @@ class PaymentTestController extends Controller
 
     public function send(Request $request, PaymentTestApiService $gateway, AuditService $audit)
     {
+        abort_unless($request->user()->can('payment-tests.send'), 403);
         $data = $request->validate([
             'operation' => ['required', Rule::in(array_keys(PaymentTestApiService::OPERATIONS))],
         ]);

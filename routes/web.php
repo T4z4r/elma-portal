@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BillingController;
+use App\Http\Controllers\BillingInvoiceController;
 use App\Http\Controllers\ChargeController;
 use App\Http\Controllers\ChargeScheduleController;
 use App\Http\Controllers\ClientPortfolioController;
@@ -22,31 +23,42 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->midd
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
+Route::get('/shared-invoices/{token}', [BillingInvoiceController::class, 'shared'])->middleware('throttle:30,1')->name('billing.invoices.shared');
+
 Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(function () {
     Route::get('/password/change', [PasswordController::class, 'edit'])->name('password.change');
     Route::post('/password/change', [PasswordController::class, 'update'])->name('password.change.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
-    Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
-    Route::get('/database', [DatabaseBrowserController::class, 'index'])->name('database.index');
-    Route::get('/database/{table}', [DatabaseBrowserController::class, 'show'])->name('database.show');
-    Route::get('/clients', [ClientPortfolioController::class, 'index'])->name('clients.index');
-    Route::get('/clients/{clientId}', [ClientPortfolioController::class, 'show'])->where('clientId', '[^/]+')->name('clients.show');
-    Route::get('/client-portfolio', fn (\Illuminate\Http\Request $request) => redirect()->route('clients.index', $request->query()))->name('clients.portfolio');
-    Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
-    Route::post('/billing/close', [BillingController::class, 'close'])->name('billing.close');
-    Route::post('/billing/decision', [BillingController::class, 'decision'])->name('billing.decision');
-    Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
-    Route::post('/payouts', [PayoutController::class, 'create'])->name('payouts.create');
-    Route::post('/payouts/{batchId}/refresh', [PayoutController::class, 'refresh'])->name('payouts.refresh');
-    Route::post('/payouts/{batchId}/reconcile', [PayoutController::class, 'reconcile'])->name('payouts.reconcile');
-    Route::get('/charges', [ChargeController::class, 'index'])->name('charges.index');
-    Route::get('/charges/reference-schedule', [ChargeScheduleController::class, 'index'])->name('charges.schedule');
-    Route::get('/payment-test-console', [PaymentTestController::class, 'index'])->name('payment-tests.index');
-    Route::post('/payment-test-console/presets', [PaymentTestController::class, 'savePreset'])->name('payment-tests.presets.store');
-    Route::post('/payment-test-console', [PaymentTestController::class, 'send'])->middleware('throttle:10,1')->name('payment-tests.send');
+    Route::middleware('can:transactions.view')->group(function () {
+        Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+        Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
+    });
+    Route::middleware('can:database.view')->group(function () {
+        Route::get('/database', [DatabaseBrowserController::class, 'index'])->name('database.index');
+        Route::get('/database/{table}', [DatabaseBrowserController::class, 'show'])->name('database.show');
+    });
+    Route::middleware('can:clients.view')->group(function () {
+        Route::get('/clients', [ClientPortfolioController::class, 'index'])->name('clients.index');
+        Route::get('/clients/{clientId}', [ClientPortfolioController::class, 'show'])->where('clientId', '[^/]+')->name('clients.show');
+    });
+    Route::get('/client-portfolio', fn (\Illuminate\Http\Request $request) => redirect()->route('clients.index', $request->query()))->middleware('can:clients.view')->name('clients.portfolio');
+    Route::get('/billing', [BillingController::class, 'index'])->middleware('can:billing.view')->name('billing.index');
+    Route::post('/billing/invoices', [BillingInvoiceController::class, 'generate'])->middleware('can:billing.view')->name('billing.invoices.generate');
+    Route::post('/billing/invoices/{invoice}/share', [BillingInvoiceController::class, 'share'])->middleware('can:billing.view')->name('billing.invoices.share');
+    Route::get('/billing/invoices/{invoice}', [BillingInvoiceController::class, 'show'])->middleware('can:billing.view')->name('billing.invoices.show');
+    Route::post('/billing/close', [BillingController::class, 'close'])->middleware('can:billing.close')->name('billing.close');
+    Route::post('/billing/decision', [BillingController::class, 'decision'])->middleware('can:billing.decide')->name('billing.decision');
+    Route::get('/payouts', [PayoutController::class, 'index'])->middleware('can:payouts.view')->name('payouts.index');
+    Route::post('/payouts', [PayoutController::class, 'create'])->middleware('can:payouts.manage')->name('payouts.create');
+    Route::post('/payouts/{batchId}/refresh', [PayoutController::class, 'refresh'])->middleware('can:payouts.manage')->name('payouts.refresh');
+    Route::post('/payouts/{batchId}/reconcile', [PayoutController::class, 'reconcile'])->middleware('can:payouts.manage')->name('payouts.reconcile');
+    Route::get('/charges', [ChargeController::class, 'index'])->middleware('can:charges.view')->name('charges.index');
+    Route::get('/charges/reference-schedule', [ChargeScheduleController::class, 'index'])->middleware('can:charges.view')->name('charges.schedule');
+    Route::get('/payment-test-console', [PaymentTestController::class, 'index'])->middleware('can:payment-tests.view')->name('payment-tests.index');
+    Route::post('/payment-test-console/presets', [PaymentTestController::class, 'savePreset'])->middleware('can:payment-tests.presets.manage')->name('payment-tests.presets.store');
+    Route::post('/payment-test-console', [PaymentTestController::class, 'send'])->middleware(['can:payment-tests.send', 'throttle:10,1'])->name('payment-tests.send');
 
-    Route::middleware('portal.super-admin')->group(function () {
+    Route::middleware(['portal.super-admin', 'can:users.manage'])->group(function () {
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
         Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');

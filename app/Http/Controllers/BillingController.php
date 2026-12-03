@@ -106,12 +106,12 @@ class BillingController extends Controller
 
     public function close(Request $request, GatewayApiService $gateway, AuditService $audit)
     {
+        abort_unless($request->user()->can('billing.close') || $request->user()->is_admin && in_array($request->user()->role, ['super_admin', 'operations_admin'], true), 403, 'Your account cannot close billing periods.');
         $data = $request->validate([
             'period' => ['required', 'date_format:Y-m'],
             'clientId' => ['nullable', 'string', 'max:100'],
         ]);
         abort_if($data['period'] >= now()->format('Y-m'), 422, 'Only a finished month can be closed.');
-        $this->authorizeAction($request, ['super_admin', 'operations_admin']);
         $operator = $this->operatorId($request);
         if (!empty($data['clientId'])) {
             try { $current = $gateway->billingForClient($data['clientId'], $data['period'], $operator); }
@@ -134,12 +134,12 @@ class BillingController extends Controller
 
     public function decision(Request $request, GatewayApiService $gateway, AuditService $audit)
     {
+        abort_unless($request->user()->can('billing.decide') || $request->user()->is_admin && in_array($request->user()->role, ['super_admin', 'operations_admin', 'finance_admin'], true), 403, 'Your account cannot make billing decisions.');
         $data = $request->validate([
             'clientId' => ['required', 'string', 'max:100'],
             'period' => ['required', 'date_format:Y-m'],
             'decision' => ['required', 'in:APPROVE,REJECT'],
         ]);
-        $this->authorizeAction($request, ['super_admin', 'operations_admin', 'finance_admin']);
         $operator = $this->operatorId($request);
         $current = null;
         try { $current = $gateway->billingForClient($data['clientId'], $data['period'], $operator); }
@@ -167,8 +167,4 @@ class BillingController extends Controller
         return $id;
     }
 
-    private function authorizeAction(Request $request, array $roles): void
-    {
-        abort_unless(in_array($request->user()->role, $roles, true), 403, 'Your portal role cannot perform this billing action.');
-    }
 }

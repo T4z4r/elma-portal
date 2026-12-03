@@ -135,6 +135,6 @@ class PayoutController extends Controller
 
     private function authorizeFinance(Request $request): void
     {
-        abort_unless(in_array($request->user()->role, ['super_admin', 'finance_admin'], true), 403, 'Your portal role cannot perform this payout action.');
+        abort_unless($request->user()->can('payouts.manage') || $request->user()->is_admin && in_array($request->user()->role, ['super_admin', 'finance_admin'], true), 403, 'Your account cannot manage payouts.');
     }
 }

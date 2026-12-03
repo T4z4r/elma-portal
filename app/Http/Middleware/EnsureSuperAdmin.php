@@ -10,7 +10,7 @@ class EnsureSuperAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless($request->user() && $request->user()->is_active && $request->user()->is_admin && $request->user()->role === 'super_admin', 403, 'Super admin access required.');
+        abort_unless($request->user() && $request->user()->is_active && ($request->user()->hasRole('super_admin') || $request->user()->is_admin && $request->user()->role === 'super_admin'), 403, 'Super admin access required.');
 
         return $next($request);
     }

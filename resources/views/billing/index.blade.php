@@ -33,6 +33,9 @@
                 </form>
             @elseif($statement && $step===2)
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><div class="section-title">Step 2 · Review statement</div><div class="small-muted">{{ $clientId }} · {{ $period }}</div></div><span class="badge text-bg-light border">{{ $statement['billingStatus'] ?? 'Status unavailable' }}</span></div>
+                @if((int)($statement['successfulTransactions']??0)>0 && (float)($statement['netPayable']??0)>0)
+                    <form method="POST" action="{{ route('billing.invoices.generate') }}" class="mb-3">@csrf<input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="period" value="{{ $period }}"><button class="btn btn-outline-primary"><i class="bi bi-file-earmark-pdf me-1"></i>Generate invoice</button></form>
+                @endif
                 <div class="row g-3 mb-3">
                     @foreach([['Client commission',$statement['clientCommission']??null],['Adjustments',$statement['adjustments']??null],['Tax amount',$statement['taxAmount']??null],['Net payable',$statement['netPayable']??null]] as $m)
                         <div class="col-6 col-xl-3"><div class="metric"><div class="label">{{ $m[0] }}</div><div class="value mt-2">{{ is_null($m[1])?'Not configured':'TZS '.number_format((float)$m[1],2) }}</div></div></div>
