@@ -10,6 +10,13 @@ use Throwable;
 
 class ClientPortalController extends Controller
 {
+    public function apiDocumentation(Request $request)
+    {
+        return view('client.api-documentation', [
+            'clientId' => $request->user('client')->client_id,
+        ]);
+    }
+
     public function dashboard(Request $request, GatewayApiService $gateway)
     {
         $clientId = $request->user('client')->client_id;
