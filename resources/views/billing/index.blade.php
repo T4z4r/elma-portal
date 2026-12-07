@@ -4,6 +4,9 @@
 @section('content')
 <div class="mb-3"><h4 class="fw-bold mb-1">Billing & commissions</h4><div class="small-muted">Retrieve daily, weekly, monthly, quarterly, or annual client transaction statements. Monthly statements also include gateway billing breakdowns and actions.</div></div>
 
+@if($step===1)
+<div class="d-flex justify-content-end mb-3"><a class="btn btn-primary" href="{{ route('billing.runs.create') }}"><i class="bi bi-plus-circle me-1"></i>Create billing</a></div>
+@else
 <section class="panel p-3 p-lg-4 mb-3">
     @if(!auth()->user()->operator_id)<div class="alert alert-warning">Billing lookup is available. Closing or deciding a period requires a unique gateway operator ID on your account.</div>@endif
     @if($error)<div class="alert alert-danger">{{ $error }}</div>@endif
@@ -23,9 +26,7 @@
         </nav>
 
         <div class="billing-step-content">
-            @if($step===1)
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3"><div><div class="section-title mb-1">Create a billing run</div><div class="small-muted">Start a new client billing statement using a selected period.</div></div><a class="btn btn-primary" href="{{ route('billing.runs.create') }}"><i class="bi bi-plus-circle me-1"></i>Create billing</a></div>
-            @elseif($statement && $step===2)
+            @if($statement && $step===2)
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><div class="section-title">Step 2 · Review statement</div><div class="small-muted">{{ $clientId }} · {{ $periodLabel }}</div></div><span class="badge text-bg-light border">{{ $statement['billingStatus'] ?? 'Status unavailable' }}</span></div>
                 @if($periodType === 'monthly' && (int)($statement['successfulTransactions']??0)>0 && (float)($statement['netPayable']??0)>0)
                     <form method="POST" action="{{ route('billing.invoices.generate') }}" class="panel p-3 mb-3">@csrf<input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="period" value="{{ $period }}">
@@ -76,6 +77,7 @@
         </div>
     </div>
 </section>
+@endif
 @if($step===1)
 <section class="panel p-3 p-lg-4 mt-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><h2 class="section-title mb-1">Previous billings</h2><div class="small-muted">Saved billing runs across all clients and period types.</div></div><span class="badge text-bg-light border">{{ number_format($billingHistory->total()) }} records</span></div>
