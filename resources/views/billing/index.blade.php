@@ -5,7 +5,7 @@
 <div class="mb-3"><h4 class="fw-bold mb-1">Billing & commissions</h4><div class="small-muted">Retrieve daily, weekly, monthly, quarterly, or annual client transaction statements. Monthly statements also include gateway billing breakdowns and actions.</div></div>
 
 @if($step===1)
-<div class="d-flex justify-content-end mb-3"><a class="btn btn-primary" href="{{ route('billing.runs.create') }}"><i class="bi bi-plus-circle me-1"></i>Create billing</a></div>
+<div class="d-flex justify-content-end mb-3"><a class="btn btn-primary" href="{{ route('billing.runs.create') }}"><i class="bi bi-plus-circle me-1"></i>Create Bill</a></div>
 @else
 <section class="panel p-3 p-lg-4 mb-3">
     @if(!auth()->user()->operator_id)<div class="alert alert-warning">Billing lookup is available. Closing or deciding a period requires a unique gateway operator ID on your account.</div>@endif
