@@ -19,6 +19,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ClientPortalAuthController;
 use App\Http\Controllers\ClientPortalController;
+use App\Http\Controllers\ClientChargeController;
 use App\Http\Controllers\ClientPortalPasswordController;
 use App\Http\Controllers\ClientPortalUserController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +37,8 @@ Route::middleware(['auth:client', 'client.portal'])->prefix('client')->name('cli
     Route::post('/password/change', [ClientPortalPasswordController::class, 'update'])->name('password.update');
     Route::get('/transactions', [ClientPortalController::class, 'transactions'])->name('transactions');
     Route::get('/billing', [ClientPortalController::class, 'billing'])->name('billing');
+    Route::get('/charges', [ClientChargeController::class, 'calculator'])->name('charges.calculator');
+    Route::get('/charges/reference-bands', [ClientChargeController::class, 'bands'])->name('charges.bands');
     Route::get('/users', [ClientPortalUserController::class, 'index'])->name('users.index');
     Route::post('/users', [ClientPortalUserController::class, 'store'])->name('users.store');
     Route::put('/users/{clientUser}', [ClientPortalUserController::class, 'update'])->name('users.update');

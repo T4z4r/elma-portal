@@ -7,6 +7,11 @@
 @php($adjustments = (float)($statement['adjustments'] ?? 0))
 @php($taxAmount = (float)($statement['taxAmount'] ?? 0))
 @php($netPayable = (float)($statement['netPayable'] ?? ($baseAmount + $adjustments + $taxAmount)))
+@php($serviceCounts = $statement['invoiceTransactionCounts'] ?? [])
+@php($serviceCommissions = $statement['invoiceCommissionByService'] ?? [])
+@php($hasServiceBreakdown = isset($statement['invoiceTransactionCounts'], $statement['invoiceCommissionByService']))
+@php($taxStatus = strtoupper(trim((string)($statement['taxStatus'] ?? ''))))
+@php($taxEnabled = $taxAmount != 0 || in_array($taxStatus, ['ENABLED','ACTIVE','APPLIED','APPROVED','TAXABLE'], true))
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
     <a class="btn btn-outline-secondary" href="{{ route('billing.index',['clientId'=>$invoice->client_id,'period'=>$invoice->period,'step'=>2]) }}"><i class="bi bi-arrow-left me-1"></i>Back to billing</a>
     <div class="d-flex flex-wrap gap-2">
@@ -31,14 +36,22 @@
     <section class="invoice-details"><div><span class="invoice-label">Invoice number</span><strong>{{ $invoice->invoice_number }}</strong></div><div><span class="invoice-label">Invoice date</span><strong>{{ $invoice->created_at->format('d M Y') }}</strong></div><div><span class="invoice-label">Due date</span><strong>{{ $invoice->created_at->format('d M Y') }}</strong></div></section>
     <section class="invoice-parties"><div class="invoice-billto"><div class="invoice-label">Bill to</div><div class="invoice-client">Client {{ $invoice->client_id }}</div><div class="invoice-muted">Client account · {{ $invoice->client_id }}</div></div><div class="invoice-status"><span class="invoice-label">Payment status</span><span class="invoice-badge">{{ $statement['paymentStatus']??'UNPAID' }}</span></div></section>
     <div class="invoice-table-wrap"><table class="invoice-table"><thead><tr><th class="invoice-item-col">Item</th><th>Description</th><th class="text-end">Qty</th><th class="text-end">Rate (TZS)</th><th class="text-end">Amount (TZS)</th></tr></thead><tbody>
-        <tr><td class="invoice-item-col">01</td><td><strong>Client transaction commission</strong><span class="invoice-description">Monthly billing service · {{ \\Illuminate\\Support\\Carbon::createFromFormat('!Y-m',$invoice->period)->format('F Y') }} · {{ number_format((int)($statement['successfulTransactions']??0)) }} successful transactions</span></td><td class="text-end">1</td><td class="text-end">{{ number_format($baseAmount,2) }}</td><td class="text-end">{{ number_format($baseAmount,2) }}</td></tr>
+        @if($hasServiceBreakdown)
+            @foreach(['GEPG','LUKU'] as $index=>$serviceName)
+                @php($quantity=(int)($serviceCounts[$serviceName]??0))
+                @php($lineAmount=(float)($serviceCommissions[$serviceName]??0))
+                <tr><td class="invoice-item-col">{{ str_pad((string)($index+1),2,'0',STR_PAD_LEFT) }}</td><td><strong>{{ $serviceName }} transaction commission</strong><span class="invoice-description">Client transaction commission for {{ \\Illuminate\\Support\\Carbon::createFromFormat('!Y-m',$invoice->period)->format('F Y') }}.</span></td><td class="text-end">{{ number_format($quantity) }}</td><td class="text-end">{{ $quantity>0?number_format($lineAmount/$quantity,2):'—' }}</td><td class="text-end">{{ number_format($lineAmount,2) }}</td></tr>
+            @endforeach
+        @else
+            <tr><td class="invoice-item-col">01</td><td><strong>Client transaction commission</strong><span class="invoice-description">{{ \\Illuminate\\Support\\Carbon::createFromFormat('!Y-m',$invoice->period)->format('F Y') }} · Transaction service quantities are unavailable for this previously generated invoice.</span></td><td class="text-end">{{ number_format((int)($statement['successfulTransactions']??0)) }}</td><td class="text-end">—</td><td class="text-end">{{ number_format($baseAmount,2) }}</td></tr>
+        @endif
     </tbody></table></div>
-    <section class="invoice-summary"><div class="invoice-summary-row"><span>Subtotal</span><strong>TZS {{ number_format($baseAmount,2) }}</strong></div>@if($adjustments != 0)<div class="invoice-summary-row"><span>Adjustments</span><strong>TZS {{ number_format($adjustments,2) }}</strong></div>@endif @if($taxAmount != 0)<div class="invoice-summary-row"><span>Tax {{ !empty($statement['taxStatus'])?'('.$statement['taxStatus'].')':'' }}</span><strong>TZS {{ number_format($taxAmount,2) }}</strong></div>@endif<div class="invoice-summary-total"><span>Total due</span><strong>TZS {{ number_format($netPayable,2) }}</strong></div></section>
+    <section class="invoice-summary"><div class="invoice-summary-row"><span>Subtotal</span><strong>TZS {{ number_format($baseAmount,2) }}</strong></div>@if($adjustments != 0)<div class="invoice-summary-row"><span>Adjustments</span><strong>TZS {{ number_format($adjustments,2) }}</strong></div>@endif @if($taxEnabled)<div class="invoice-summary-row"><span>Tax</span><strong>TZS {{ number_format($taxAmount,2) }}</strong></div>@endif<div class="invoice-summary-total"><span>Total due</span><strong>TZS {{ number_format($netPayable,2) }}</strong></div></section>
     <section class="invoice-payment"><div><span class="invoice-label">Amount due</span><strong>TZS {{ number_format($netPayable,2) }}</strong></div><div class="invoice-payment-note">Please quote invoice <strong>{{ $invoice->invoice_number }}</strong> when making payment.</div></section>
     <footer class="invoice-footer"><div class="invoice-thanks">Thank you for your business.</div><div>Billing period: {{ $invoice->period }} · Statement status: {{ $statement['billingStatus']??'—' }}</div>@if($branding?->footer_note)<div class="invoice-footer-note">{{ $branding->footer_note }}</div>@endif</footer>
 </article>
 @endsection
-@push(''styles'')
+@push('styles')
 <style>
 .invoice-sheet{max-width:900px;margin:0 auto;padding:clamp(24px,5vw,58px);background:#fff;border:1px solid #e4e8ec;border-radius:12px;box-shadow:0 12px 38px rgba(26,39,52,.09);color:#27323c}
 .invoice-header{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;padding-bottom:25px;border-bottom:2px solid var(--invoice-primary)}.invoice-issuer{min-width:0}.invoice-brand{display:flex;align-items:center;gap:15px}.invoice-logo{max-width:145px;max-height:70px;object-fit:contain}.invoice-company{font-size:1.05rem;font-weight:750;color:var(--invoice-primary)}.invoice-tagline{font-size:.8rem;color:#75818a;margin-top:3px}.invoice-issuer-contact{display:grid;gap:3px;margin:18px 0 0;color:#65717b;font-size:.77rem;font-style:normal;white-space:pre-line}

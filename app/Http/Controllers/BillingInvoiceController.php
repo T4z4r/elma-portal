@@ -6,6 +6,7 @@ use App\Models\BillingInvoice;
 use App\Models\InvoiceBrandingSetting;
 use App\Services\AuditService;
 use App\Services\GatewayApiService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -26,6 +27,30 @@ class BillingInvoiceController extends Controller
         }
 
         abort_if((int) ($statement['successfulTransactions'] ?? 0) < 1 || (float) ($statement['netPayable'] ?? 0) <= 0, 422, 'An invoice requires successful transactions and a positive net payable.');
+
+        try {
+            [$transactionCounts, $transactionFees] = $this->transactionBreakdown($gateway, $data['clientId'], $data['period']);
+        } catch (\Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['invoice' => 'Transaction counts could not be verified by service. No invoice was generated.']);
+        }
+
+        $baseAmount = (float) ($statement['clientCommission'] ?? 0);
+        $weights = $transactionFees;
+        if (array_sum($weights) <= 0) $weights = $transactionCounts;
+        $servicesWithTransactions = array_values(array_filter(['GEPG', 'LUKU'], fn ($service) => $transactionCounts[$service] > 0));
+        $commissionByService = ['GEPG' => 0.0, 'LUKU' => 0.0];
+        $allocated = 0.0;
+        foreach ($servicesWithTransactions as $index => $service) {
+            $last = $index === count($servicesWithTransactions) - 1;
+            $share = $last
+                ? round($baseAmount - $allocated, 2)
+                : round($baseAmount * ($weights[$service] / array_sum($weights)), 2);
+            $commissionByService[$service] = $share;
+            $allocated += $share;
+        }
+        $statement['invoiceTransactionCounts'] = $transactionCounts;
+        $statement['invoiceCommissionByService'] = $commissionByService;
 
         $invoice = BillingInvoice::updateOrCreate(
             ['client_id' => $data['clientId'], 'period' => $data['period']],
@@ -70,5 +95,43 @@ class BillingInvoiceController extends Controller
 
         $branding = InvoiceBrandingSetting::query()->first();
         return view('billing.invoice', compact('invoice', 'branding'))->with('shared', true);
+    }
+
+    private function transactionBreakdown(GatewayApiService $gateway, string $clientId, string $period): array
+    {
+        $start = CarbonImmutable::createFromFormat('!Y-m', $period)->startOfMonth();
+        $end = $start->endOfMonth()->min(CarbonImmutable::now());
+        $filters = [
+            'clientId' => $clientId,
+            'service' => 'ALL',
+            'status' => 'SUCCESS',
+            'fromDate' => $start->toDateString(),
+            'toDate' => $end->toDateString(),
+            'pageSize' => 200,
+        ];
+        $first = $gateway->payments($filters + ['page' => 1]);
+        $totalRecords = max(0, (int) ($first['totalRecords'] ?? count($first['payments'] ?? [])));
+        $lastPage = max(1, (int) ceil($totalRecords / 200));
+        $counts = ['GEPG' => 0, 'LUKU' => 0];
+        $fees = ['GEPG' => 0.0, 'LUKU' => 0.0];
+
+        for ($page = 1; $page <= $lastPage; $page++) {
+            $result = $page === 1 ? $first : $gateway->payments($filters + ['page' => $page]);
+            foreach (($result['payments'] ?? []) as $payment) {
+                $service = strtoupper((string) ($payment['service'] ?? ''));
+                if (!array_key_exists($service, $counts)) continue;
+                $counts[$service]++;
+                $fees[$service] += (float) ($payment['transactionFee'] ?? 0);
+            }
+        }
+
+        if (array_sum($counts) !== $totalRecords) {
+            throw new \RuntimeException('The transaction pages did not match the total returned by the gateway.');
+        }
+        if (array_sum($counts) < 1) {
+            throw new \RuntimeException('No billable GEPG or LUKU transactions were returned.');
+        }
+
+        return [$counts, $fees];
     }
 }

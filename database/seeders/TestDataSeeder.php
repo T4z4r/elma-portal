@@ -108,6 +108,8 @@ class TestDataSeeder extends Seeder
                     'billingStatus' => 'OPEN',
                     'paymentStatus' => 'PENDING',
                     'successfulTransactions' => 3,
+                    'invoiceTransactionCounts' => ['GEPG' => 2, 'LUKU' => 1],
+                    'invoiceCommissionByService' => ['GEPG' => 480.00, 'LUKU' => 96.00],
                     'totalTransactionFees' => 1800.00,
                     'nmbShare' => 1080.00,
                     'craftSettlement' => 720.00,

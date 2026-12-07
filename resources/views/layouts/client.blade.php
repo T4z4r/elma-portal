@@ -28,6 +28,7 @@
         .metric{height:100%;padding:1.1rem}.metric-label{color:var(--muted);font-size:.78rem}.metric-value{font-size:1.35rem;font-weight:650;letter-spacing:-.02em;margin-top:.35rem}
         .metric-icon{width:2.4rem;height:2.4rem;flex:0 0 2.4rem;border-radius:.25rem;display:grid;place-items:center;background:#fff0d9;color:#dd942f;font-size:1rem}
         .section-title{font-weight:650;font-size:1rem}
+        .portal-tabs{display:flex;gap:7px;flex-wrap:wrap;border:0;margin-bottom:18px}.portal-tabs .nav-item{margin:0}.portal-tabs .nav-link{display:flex;align-items:center;gap:9px;padding:10px 16px;border:1px solid #d6d9dc;border-radius:5px;background:#f4f5f6;color:#545c63;font-size:.83rem;font-weight:650}.portal-tabs .nav-link:hover{background:#fff;border-color:#efb35f;color:#333}.portal-tabs .nav-link.active{background:#fff7eb;border-color:#f0a137;color:#74480b;box-shadow:inset 0 -3px 0 #f0a137}.portal-tabs .tab-icon{width:27px;height:27px;display:grid;place-items:center;background:#fff;border:1px solid #e5e7e9;border-radius:4px;color:#70777c}.portal-tabs .nav-link.active .tab-icon{background:#f0a137;border-color:#f0a137;color:#fff}
         .small-muted{color:var(--muted);font-size:.8rem}
         .table thead th{color:#718096;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;font-weight:650;border-bottom-color:#e8edf3}
         .table td{vertical-align:middle}
@@ -51,6 +52,8 @@
             <a class="nav-link {{ request()->routeIs('client.dashboard')?'active':'' }}" href="{{ route('client.dashboard') }}" title="Dashboard"><i class="bi bi-speedometer2"></i><span class="nav-label">Dashboard</span></a>
             <a class="nav-link {{ request()->routeIs('client.transactions')?'active':'' }}" href="{{ route('client.transactions') }}" title="Transactions"><i class="bi bi-arrow-left-right"></i><span class="nav-label">Transactions</span></a>
             <a class="nav-link {{ request()->routeIs('client.billing')?'active':'' }}" href="{{ route('client.billing') }}" title="Billing"><i class="bi bi-receipt"></i><span class="nav-label">Billing</span></a>
+            <a class="nav-link {{ request()->routeIs('client.charges.calculator')?'active':'' }}" href="{{ route('client.charges.calculator') }}" title="Transaction charge calculator"><i class="bi bi-calculator"></i><span class="nav-label">Charge calculator</span></a>
+            <a class="nav-link {{ request()->routeIs('client.charges.bands')?'active':'' }}" href="{{ route('client.charges.bands') }}" title="Reference charge bands"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference bands</span></a>
             @if(auth('client')->user()?->client_role==='admin')<a class="nav-link {{ request()->routeIs('client.users.*')?'active':'' }}" href="{{ route('client.users.index') }}" title="Manage users"><i class="bi bi-people"></i><span class="nav-label">Manage users</span></a>@endif
         </nav>
     </aside>
