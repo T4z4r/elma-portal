@@ -70,14 +70,20 @@
         <div class="nav-caption text-uppercase px-2 py-2 mb-0 border-top border-bottom">Navigation</div>
         <nav class="nav flex-column">
             <a class="nav-link {{ request()->routeIs('dashboard')?'active':'' }}" data-page-loader href="{{ route('dashboard') }}"><i class="bi bi-house-door-fill"></i><span class="nav-label">Dashboard</span></a>
-            @can('transactions.view')<a class="nav-link {{ request()->routeIs('transactions.*')?'active':'' }}" data-page-loader href="{{ route('transactions.index') }}"><i class="bi bi-arrow-left-right"></i><span class="nav-label">Transactions</span></a>@endcan
-            @can('clients.view')<a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" data-page-loader href="{{ route('clients.index') }}"><i class="bi bi-people"></i><span class="nav-label">Clients</span></a>@endcan
-            @can('billing.view')<a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" data-page-loader href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>@endcan
-            @can('payouts.view')<a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" data-page-loader href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>@endcan
-            @can('charges.view')<a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" data-page-loader href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
-            <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" data-page-loader href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>@endcan
-            @can('payment-tests.view')<a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" data-page-loader href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>@endcan
-            @can('users.manage')<a class="nav-link {{ request()->routeIs('users.*')?'active':'' }}" data-page-loader href="{{ route('users.index') }}"><i class="bi bi-person-gear"></i><span class="nav-label">User Management</span></a><a class="nav-link {{ request()->routeIs('settings.invoice-branding.*')?'active':'' }}" data-page-loader href="{{ route('settings.invoice-branding.edit') }}"><i class="bi bi-palette"></i><span class="nav-label">Invoice Branding</span></a>@endcan
+            @php($sidebarRole = auth()->user()?->role)
+            @if(auth()->user()?->can('transactions.view') || auth()->user()?->is_admin && in_array($sidebarRole, ['super_admin','ceo_admin','operations_admin','finance_admin'], true))<a class="nav-link {{ request()->routeIs('transactions.*')?'active':'' }}" data-page-loader href="{{ route('transactions.index') }}"><i class="bi bi-arrow-left-right"></i><span class="nav-label">Transactions</span></a>@endif
+            @if(auth()->user()?->can('clients.view') || auth()->user()?->is_admin && in_array($sidebarRole, ['super_admin','ceo_admin','operations_admin','finance_admin'], true))<a class="nav-link {{ request()->routeIs('clients.*')?'active':'' }}" data-page-loader href="{{ route('clients.index') }}"><i class="bi bi-people"></i><span class="nav-label">Clients</span></a>@endif
+            @if(auth()->user()?->can('billing.view') || auth()->user()?->is_admin && in_array($sidebarRole, ['super_admin','ceo_admin','operations_admin','finance_admin'], true))<a class="nav-link {{ request()->routeIs('billing.*')?'active':'' }}" data-page-loader href="{{ route('billing.index') }}"><i class="bi bi-receipt"></i><span class="nav-label">Billing Supervision</span></a>@endif
+            @if(auth()->user()?->can('payouts.view') || auth()->user()?->is_admin && in_array($sidebarRole, ['super_admin','ceo_admin','operations_admin','finance_admin'], true))<a class="nav-link {{ request()->routeIs('payouts.*')?'active':'' }}" data-page-loader href="{{ route('payouts.index') }}"><i class="bi bi-bank"></i><span class="nav-label">NMB Payouts</span></a>@endif
+            @if(auth()->user()?->can('charges.view') || auth()->user()?->is_admin && in_array($sidebarRole, ['super_admin','ceo_admin','operations_admin','finance_admin'], true))<a class="nav-link {{ request()->routeIs('charges.index')?'active':'' }}" data-page-loader href="{{ route('charges.index') }}"><i class="bi bi-calculator"></i><span class="nav-label">Fee Calculator</span></a>
+            <a class="nav-link {{ request()->routeIs('charges.schedule')?'active':'' }}" data-page-loader href="{{ route('charges.schedule') }}"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference Fee Bands</span></a>@endif
+            @if(auth()->user()?->can('payment-tests.view') || auth()->user()?->is_admin && in_array($sidebarRole, ['super_admin','ceo_admin','operations_admin'], true))<a class="nav-link {{ request()->routeIs('payment-tests.*')?'active':'' }}" data-page-loader href="{{ route('payment-tests.index') }}"><i class="bi bi-terminal"></i><span class="nav-label">Payment Operations</span></a>@endif
+            @if(auth()->user()?->can('users.manage') || auth()->user()?->is_admin && $sidebarRole === 'super_admin')
+                <div class="nav-caption text-uppercase px-2 py-2 mt-3 mb-0 border-top border-bottom">System Settings</div>
+                <a class="nav-link {{ request()->routeIs('users.*')?'active':'' }}" data-page-loader href="{{ route('users.index') }}"><i class="bi bi-person-gear"></i><span class="nav-label">User Management</span></a>
+                <a class="nav-link {{ request()->routeIs('settings.system.*')?'active':'' }}" data-page-loader href="{{ route('settings.system.edit') }}"><i class="bi bi-gear"></i><span class="nav-label">Configuration</span></a>
+                <a class="nav-link {{ request()->routeIs('settings.invoice-branding.*')?'active':'' }}" data-page-loader href="{{ route('settings.invoice-branding.edit') }}"><i class="bi bi-palette"></i><span class="nav-label">Invoice Branding</span></a>
+            @endif
         </nav>
         <form id="logout-form" method="POST" action="{{ route('logout') }}">@csrf</form>
     </aside>
@@ -85,7 +91,7 @@
         <header class="topbar px-3 px-lg-4 py-2 d-flex justify-content-between align-items-center">
             <div class="fw-bold">Elma Bank Portal</div>
             <div class="d-flex align-items-center gap-3">
-                <div class="dropdown"><button class="btn btn-sm text-white dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-lock me-1"></i>{{ auth()->user()->name ?? 'Portal Admin' }}</button><ul class="dropdown-menu dropdown-menu-end"><li><span class="dropdown-item-text small">{{ str_replace('_', ' ', auth()->user()->role ?? 'administrator') }}</span></li><li><a class="dropdown-item" href="{{ route('password.change') }}"><i class="bi bi-key me-2"></i>Change password</a></li><li><hr class="dropdown-divider"></li><li><button form="logout-form" class="dropdown-item">Sign out</button></li></ul></div>
+                <div class="dropdown"><button class="btn btn-sm text-white dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-lock me-1"></i>{{ auth()->user()->name ?? 'Portal Admin' }}</button><ul class="dropdown-menu dropdown-menu-end"><li><span class="dropdown-item-text small">{{ str_replace('_', ' ', auth()->user()->role ?? 'administrator') }}</span></li><li><a class="dropdown-item" href="{{ route('profile.edit') }}"><i class="bi bi-person me-2"></i>My profile</a></li><li><a class="dropdown-item" href="{{ route('password.change') }}"><i class="bi bi-key me-2"></i>Change password</a></li><li><hr class="dropdown-divider"></li><li><button form="logout-form" class="dropdown-item">Sign out</button></li></ul></div>
             </div>
         </header>
         <div class="page-titlebar px-3 px-lg-4 py-3 d-flex justify-content-between align-items-center"><h1 class="h5 mb-0 fw-semibold">@yield('heading','Management Overview')</h1><div class="small-muted d-none d-sm-block">GEPG / LUKU &nbsp; / &nbsp; @yield('title','Dashboard')</div></div>
@@ -155,3 +161,4 @@
     });
 </script>
 </body></html>
+

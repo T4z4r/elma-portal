@@ -79,7 +79,7 @@
 
     <section class="row g-3 mb-4" aria-label="Payment summary">
         @foreach([
-            ['Transactions returned',number_format($summary['returned']),'bi-arrow-left-right','#2784c7'],
+            ['Total Transactions (In the given period)',number_format($summary['returned']),'bi-arrow-left-right','#2784c7'],
             ['Successful',number_format($summary['success']),'bi-check2-circle','#168f73'],
             ['Pending',number_format($summary['pending']),'bi-hourglass-split','#b7791f'],
             ['Failed / reversed',number_format($summary['failed']),'bi-exclamation-circle','#c94a45'],

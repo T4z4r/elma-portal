@@ -3,8 +3,10 @@
 @section('heading','Transactions')
 @section('content')
 <div class="mb-3"><h4 class="fw-bold mb-1">Transactions</h4><div class="small-muted">Search GEPG and LUKU payment records · Date filters use inclusive EAT (UTC+03:00) days</div></div>
+@if(($filters['source']??'gateway')==='test')<div class="alert alert-info"><strong>Seeded test transactions.</strong> These local sample records are for interface testing only and were not sent to or received from the gateway.</div>@endif
 <div class="panel p-3 mb-3">
 <form method="GET" class="row g-2 align-items-end">
+<div class="col-md-2"><label class="form-label small">Data source</label><select class="form-select" name="source"><option value="gateway" @selected(($filters['source']??'gateway')==='gateway')>Gateway</option><option value="test" @selected(($filters['source']??'gateway')==='test')>Seeded test data</option></select></div>
 <div class="col-md-2"><label class="form-label small">Service</label><select class="form-select" name="service"><option>ALL</option><option @selected(($filters['service']??'')==='GEPG')>GEPG</option><option @selected(($filters['service']??'')==='LUKU')>LUKU</option></select></div>
 <div class="col-md-2"><label class="form-label small">Status</label><select class="form-select" name="status">@foreach(['ALL','SUCCESS','FAILED','PENDING','ACCEPTED','REVERSED'] as $s)<option @selected(($filters['status']??'')===$s)>{{ $s }}</option>@endforeach</select></div>
 <div class="col-md-2"><label class="form-label small">Client ID</label><input class="form-control" name="clientId" value="{{ $filters['clientId']??'' }}"></div>

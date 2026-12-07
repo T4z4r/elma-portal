@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Services\GatewayApiService;
 use App\Services\AuditService;
 use App\Services\ReferenceFeeBreakdownService;
+use App\Models\TestTransaction;
 use App\Support\PaymentStatus;
+use App\Support\TransactionReference;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -20,10 +22,15 @@ class TransactionController extends Controller
             'fromDate' => ['nullable', 'date_format:Y-m-d'],
             'toDate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:fromDate'],
             'transactionId' => ['nullable', 'string', 'max:100'],
+            'source' => ['nullable', 'in:gateway,test'],
             'page' => ['nullable', 'integer', 'min:1'],
             'pageSize' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
         $filters = array_merge(['service' => 'ALL', 'status' => 'ALL', 'page' => 1, 'pageSize' => 50], $filters);
+
+        if (($filters['source'] ?? 'gateway') === 'test') {
+            return $this->testTransactions($filters, $feeBreakdown);
+        }
 
         $result = [];
         $error = null;
@@ -104,10 +111,36 @@ class TransactionController extends Controller
             'fromDate' => ['nullable', 'date_format:Y-m-d'],
             'toDate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:fromDate'],
             'transactionId' => ['nullable', 'string', 'max:100'],
+            'source' => ['nullable', 'in:gateway,test'],
         ]);
         $filters = array_merge(['service' => 'ALL', 'status' => 'ALL'], $filters);
         $pageSize = 200;
         $maxRows = 2000;
+
+        if (($filters['source'] ?? 'gateway') === 'test') {
+            $payments = $this->testPaymentRows($filters);
+            $payments = array_slice($payments, 0, $maxRows);
+            $referenceBreakdowns = $feeBreakdown->forPayments($payments);
+            $audit->record($request, 'transactions.export', true, 'transaction_report', null, 'Exported '.count($payments).' local test transaction rows.');
+            $filename = 'test-transactions-'.now()->format('Ymd-His').'.csv';
+
+            return response()->streamDownload(function () use ($payments, $referenceBreakdowns): void {
+                $output = fopen('php://output', 'w');
+                if ($output === false) return;
+                fwrite($output, "\xEF\xBB\xBF");
+                fputcsv($output, ['Transaction ID', 'Client ID', 'Service', 'Principal (TZS)', 'Gateway transaction fee (TZS)', 'Total paid (TZS)', 'Status', 'Payment date (EAT)', 'Reference band', 'Reference band fee (TZS)', 'Reference NMB share (TZS)', 'Reference client share (TZS)', 'Data source']);
+                foreach ($payments as $index => $payment) {
+                    $band = $referenceBreakdowns[$index] ?? null;
+                    fputcsv($output, array_map(fn ($value) => $this->spreadsheetSafeCell($value), [
+                        $payment['transactionId'], $payment['clientId'], $payment['service'], $payment['amount'],
+                        $payment['transactionFee'], $payment['totalPaid'], PaymentStatus::label($payment['status']),
+                        $payment['paymentDate'], $band['range'] ?? '', $band['fee'] ?? '',
+                        $band['nmb_share'] ?? '', $band['client_share'] ?? '', 'SEEDED TEST DATA',
+                    ]));
+                }
+                fclose($output);
+            }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
+        }
 
         try {
             $firstPage = $gateway->payments($filters + ['page' => 1, 'pageSize' => $pageSize]);
@@ -143,7 +176,7 @@ class TransactionController extends Controller
             foreach ($payments as $index => $payment) {
                 $breakdown = $referenceBreakdowns[$index] ?? null;
                 $row = [
-                    $payment['transactionId'] ?? '',
+                    TransactionReference::display($payment['transactionId'] ?? null, (string) ($payment['service'] ?? '')),
                     $payment['clientId'] ?? '',
                     $payment['service'] ?? '',
                     $payment['amount'] ?? '',
@@ -171,5 +204,64 @@ class TransactionController extends Controller
             return "'".$cell;
         }
         return $cell;
+    }
+
+    private function testTransactions(array $filters, ReferenceFeeBreakdownService $feeBreakdown)
+    {
+        $allPayments = $this->testPaymentRows($filters);
+        $totalRecords = count($allPayments);
+        $pageSize = (int) ($filters['pageSize'] ?? 50);
+        $lastPage = max(1, (int) ceil($totalRecords / $pageSize));
+        $page = min((int) ($filters['page'] ?? 1), $lastPage);
+        $payments = array_slice($allPayments, ($page - 1) * $pageSize, $pageSize);
+        $referenceBreakdowns = $feeBreakdown->forPayments($payments);
+        $statistics = ['totalAmount' => 0.0, 'nmbAmount' => 0.0, 'clientAmount' => 0.0, 'craftAmount' => 0.0, 'recordsRead' => $totalRecords, 'totalRecords' => $totalRecords, 'successfulRecords' => 0, 'matchedRecords' => 0, 'partial' => false];
+        $allBreakdowns = $feeBreakdown->forPayments($allPayments);
+        foreach ($allPayments as $index => $payment) {
+            if (!PaymentStatus::isSuccessful($payment['status'])) continue;
+            $statistics['successfulRecords']++;
+            $statistics['totalAmount'] += (float) $payment['amount'];
+            $band = $allBreakdowns[$index] ?? null;
+            if (!is_array($band)) continue;
+            $statistics['matchedRecords']++;
+            $statistics['nmbAmount'] += (float) $band['nmb_share'];
+            $statistics['clientAmount'] += (float) $band['client_share'];
+            $statistics['craftAmount'] += (float) $band['craft_share'];
+        }
+
+        return view('transactions.index', [
+            'payments' => $payments,
+            'referenceBreakdowns' => $referenceBreakdowns,
+            'totalRecords' => $totalRecords,
+            'filters' => $filters,
+            'error' => null,
+            'previousUrl' => $page > 1 ? route('transactions.index', array_merge($filters, ['page' => $page - 1])) : null,
+            'nextUrl' => $page < $lastPage ? route('transactions.index', array_merge($filters, ['page' => $page + 1])) : null,
+            'statistics' => $statistics,
+            'statisticsError' => null,
+        ]);
+    }
+
+    private function testPaymentRows(array $filters): array
+    {
+        $query = TestTransaction::query();
+        if (($filters['clientId'] ?? '') !== '') $query->where('client_id', 'like', '%'.$filters['clientId'].'%');
+        if (($filters['service'] ?? 'ALL') !== 'ALL') $query->where('service', $filters['service']);
+        if (($filters['status'] ?? 'ALL') !== 'ALL') $query->where('status', $filters['status']);
+        if (($filters['fromDate'] ?? '') !== '') $query->whereDate('payment_date', '>=', $filters['fromDate']);
+        if (($filters['toDate'] ?? '') !== '') $query->whereDate('payment_date', '<=', $filters['toDate']);
+        if (($filters['transactionId'] ?? '') !== '') $query->where('transaction_id', 'like', '%'.$filters['transactionId'].'%');
+
+        return $query->orderByDesc('payment_date')->get()->map(fn (TestTransaction $transaction): array => [
+            'transactionId' => $transaction->transaction_id,
+            'clientId' => $transaction->client_id,
+            'service' => $transaction->service,
+            'amount' => (float) $transaction->amount,
+            'transactionFee' => (float) $transaction->transaction_fee,
+            'totalPaid' => (float) $transaction->total_paid,
+            'status' => $transaction->status,
+            'paymentDate' => $transaction->payment_date?->toIso8601String(),
+            'testData' => true,
+        ])->all();
     }
 }

@@ -49,6 +49,7 @@
                 </div>
                 <button class="btn btn-signin w-100">Sign me in</button>
             </form>
+            <div class="text-center small mt-3"><a href="{{ route('client.login') }}">Client user? Sign in to the client portal</a></div>
         </div>
     </section>
 </main>

@@ -13,6 +13,8 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(RolePermissionSeeder::class);
+
         $name = trim((string) env('PORTAL_ADMIN_NAME'));
         $email = Str::lower(trim((string) env('PORTAL_ADMIN_EMAIL')));
         $password = (string) env('PORTAL_ADMIN_PASSWORD');
@@ -39,12 +41,20 @@ class AdminUserSeeder extends Seeder
             throw new InvalidArgumentException('PORTAL_ADMIN_PASSWORD must be at least 12 characters.');
         }
 
-        if (User::where('email', $email)->exists()) {
-            throw new RuntimeException('An account already uses PORTAL_ADMIN_EMAIL. The seeder will not change an existing account.');
+        if ($operatorId !== '' && User::where('operator_id', $operatorId)->exists()) {
+            if (User::where('email', $email)->where('operator_id', $operatorId)->exists()) {
+                $user = User::where('email', $email)->firstOrFail();
+                $user->syncRoles(['super_admin']);
+                $this->command?->info("Existing initial admin for {$email} assigned the super_admin role.");
+                return;
+            }
+            throw new RuntimeException('PORTAL_ADMIN_OPERATOR_ID is already assigned to another account. Choose a unique operator ID.');
         }
 
-        if ($operatorId !== '' && User::where('operator_id', $operatorId)->exists()) {
-            throw new RuntimeException('PORTAL_ADMIN_OPERATOR_ID is already assigned to another account. Choose a unique operator ID.');
+        if ($existingUser = User::where('email', $email)->first()) {
+            $existingUser->syncRoles(['super_admin']);
+            $this->command?->info("Existing initial admin for {$email} assigned the super_admin role.");
+            return;
         }
 
         $user = User::create([
@@ -56,7 +66,7 @@ class AdminUserSeeder extends Seeder
             'role' => 'super_admin',
             'is_active' => true,
         ]);
-        $user->assignRole('super_admin');
+        $user->syncRoles(['super_admin']);
 
         $operatorNote = $operatorId === '' ? ' Financial actions requiring a gateway operator ID will remain unavailable until one is assigned.' : '';
         $this->command?->info("Initial super admin created for {$email}.".$operatorNote);

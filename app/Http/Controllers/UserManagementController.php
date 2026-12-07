@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class UserManagementController extends Controller
 {
-    private const ROLES = ['super_admin', 'operations_admin', 'finance_admin'];
+    private const ROLES = ['super_admin', 'ceo_admin', 'finance_admin'];
 
     public function index(Request $request)
     {

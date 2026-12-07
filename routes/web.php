@@ -3,9 +3,11 @@
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingInvoiceController;
 use App\Http\Controllers\InvoiceBrandingController;
+use App\Http\Controllers\SystemSettingsController;
 use App\Http\Controllers\ChargeController;
 use App\Http\Controllers\ChargeScheduleController;
 use App\Http\Controllers\ClientPortfolioController;
+use App\Http\Controllers\ClientUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PayoutController;
 use App\Http\Controllers\TransactionController;
@@ -13,12 +15,30 @@ use App\Http\Controllers\DatabaseBrowserController;
 use App\Http\Controllers\PaymentTestController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\ClientPortalAuthController;
+use App\Http\Controllers\ClientPortalController;
+use App\Http\Controllers\ClientPortalPasswordController;
+use App\Http\Controllers\ClientPortalUserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login')->name('login.store');
+});
+Route::get('/client/login', [ClientPortalAuthController::class, 'create'])->name('client.login');
+Route::post('/client/login', [ClientPortalAuthController::class, 'store'])->middleware('throttle:login')->name('client.login.store');
+Route::post('/client/logout', [ClientPortalAuthController::class, 'destroy'])->middleware('auth:client')->name('client.logout');
+Route::middleware(['auth:client', 'client.portal'])->prefix('client')->name('client.')->group(function () {
+    Route::get('/', [ClientPortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/password/change', [ClientPortalPasswordController::class, 'edit'])->name('password.edit');
+    Route::post('/password/change', [ClientPortalPasswordController::class, 'update'])->name('password.update');
+    Route::get('/transactions', [ClientPortalController::class, 'transactions'])->name('transactions');
+    Route::get('/billing', [ClientPortalController::class, 'billing'])->name('billing');
+    Route::get('/users', [ClientPortalUserController::class, 'index'])->name('users.index');
+    Route::post('/users', [ClientPortalUserController::class, 'store'])->name('users.store');
+    Route::put('/users/{clientUser}', [ClientPortalUserController::class, 'update'])->name('users.update');
 });
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
@@ -29,6 +49,8 @@ Route::get('/shared-invoices/{token}', [BillingInvoiceController::class, 'shared
 Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(function () {
     Route::get('/password/change', [PasswordController::class, 'edit'])->name('password.change');
     Route::post('/password/change', [PasswordController::class, 'update'])->name('password.change.update');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::middleware('can:transactions.view')->group(function () {
         Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
@@ -41,6 +63,12 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
     Route::middleware('can:clients.view')->group(function () {
         Route::get('/clients', [ClientPortfolioController::class, 'index'])->name('clients.index');
         Route::get('/clients/{clientId}', [ClientPortfolioController::class, 'show'])->where('clientId', '[^/]+')->name('clients.show');
+    });
+    Route::middleware('can:clients.manage')->group(function () {
+        Route::get('/clients/{clientId}/users', [ClientUserController::class, 'index'])->where('clientId', '[^/]+')->name('clients.users.index');
+        Route::post('/clients/{clientId}/users', [ClientUserController::class, 'store'])->where('clientId', '[^/]+')->name('clients.users.store');
+        Route::put('/clients/{clientId}/users/{clientUser}', [ClientUserController::class, 'update'])->where('clientId', '[^/]+')->name('clients.users.update');
+        Route::post('/clients/{clientId}/users/{clientUser}/enable-login', [ClientUserController::class, 'enableLogin'])->where('clientId', '[^/]+')->name('clients.users.enable-login');
     });
     Route::get('/client-portfolio', fn (\Illuminate\Http\Request $request) => redirect()->route('clients.index', $request->query()))->middleware('can:clients.view')->name('clients.portfolio');
     Route::get('/billing', [BillingController::class, 'index'])->middleware('can:billing.view')->name('billing.index');
@@ -67,5 +95,7 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
         Route::put('/users/{user}/password', [UserManagementController::class, 'resetPassword'])->name('users.password.reset');
         Route::get('/settings/invoice-branding', [InvoiceBrandingController::class, 'edit'])->name('settings.invoice-branding.edit');
         Route::put('/settings/invoice-branding', [InvoiceBrandingController::class, 'update'])->name('settings.invoice-branding.update');
+        Route::get('/settings/system', [SystemSettingsController::class, 'edit'])->name('settings.system.edit');
+        Route::put('/settings/system', [SystemSettingsController::class, 'update'])->name('settings.system.update');
     });
 });

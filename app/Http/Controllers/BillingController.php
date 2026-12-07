@@ -16,7 +16,8 @@ class BillingController extends Controller
     {
         $input = $request->validate([
             'clientId' => ['nullable', 'string', 'max:100'],
-            'period' => ['nullable', 'date_format:Y-m'],
+            'periodType' => ['nullable', 'in:daily,weekly,monthly,quarterly,annually'],
+            'period' => ['nullable', 'string', 'max:10'],
             'transactionPage' => ['nullable', 'integer', 'min:1'],
             'step' => ['nullable', 'integer', 'between:1,4'],
         ]);
@@ -24,7 +25,13 @@ class BillingController extends Controller
         $transactions = []; $transactionBreakdowns = []; $transactionTotal = 0; $billableTransactionCount = 0;
         $previousTransactionsUrl = null; $nextTransactionsUrl = null;
         $clientId = trim((string) ($input['clientId'] ?? ''));
-        $period = $input['period'] ?? now()->subMonth()->format('Y-m');
+        $periodType = $input['periodType'] ?? 'monthly';
+        $period = $input['period'] ?? now()->format('Y-m');
+        try {
+            [$rangeStart, $rangeEnd, $periodLabel] = $this->periodRange($periodType, $period);
+        } catch (\InvalidArgumentException $exception) {
+            abort(422, $exception->getMessage());
+        }
         $step = !empty($input['clientId']) && !empty($input['period']) ? (int) ($input['step'] ?? 2) : 1;
         $workflowError = null;
         $hasPayableActivity = false;
@@ -32,13 +39,27 @@ class BillingController extends Controller
         $canProceedToClose = false;
         $canProceedToDecision = false;
         if (!empty($input['clientId']) && !empty($input['period']) && $step > 1) {
-            try { $statement = $gateway->billingForClient($input['clientId'], $input['period']); }
-            catch (Throwable $e) { report($e); $error = 'Billing data could not be loaded. Check the client, period, and gateway configuration.'; }
+            if ($periodType === 'monthly') {
+                try { $statement = $gateway->billingForClient($input['clientId'], $period); }
+                catch (Throwable $e) { report($e); $error = 'Billing data could not be loaded. Check the client, period, and gateway configuration.'; }
+            } else {
+                $statement = [
+                    'period' => $periodLabel,
+                    'successfulTransactions' => 0,
+                    'totalTransactionFees' => 0,
+                    'clientCommission' => null,
+                    'adjustments' => null,
+                    'taxAmount' => null,
+                    'netPayable' => null,
+                    'billingStatus' => 'TRANSACTION SUMMARY',
+                    'paymentStatus' => '—',
+                    'summaryNote' => 'Gateway commission and payable breakdowns are available for monthly statements only.',
+                ];
+            }
 
             try {
-                $start = CarbonImmutable::createFromFormat('!Y-m', $period);
-                $fromDate = $start->toDateString();
-                $toDate = $start->format('Y-m') === now()->format('Y-m') ? now()->toDateString() : $start->endOfMonth()->toDateString();
+                $fromDate = $rangeStart->toDateString();
+                $toDate = $rangeEnd->min(now())->toDateString();
                 $page = max(1, (int) ($input['transactionPage'] ?? 1));
                 $pageSize = 20;
                 $filters = ['clientId' => $clientId, 'service' => 'ALL', 'status' => 'SUCCESS', 'fromDate' => $fromDate, 'toDate' => $toDate, 'pageSize' => $pageSize];
@@ -50,19 +71,29 @@ class BillingController extends Controller
                     $result = $gateway->payments($filters + ['page' => $page]);
                 }
                 $payments = is_array($result['payments'] ?? null) ? $result['payments'] : [];
+                if ($periodType !== 'monthly' && is_array($statement)) {
+                    $statement['period'] = $periodLabel;
+                    $statement['successfulTransactions'] = $transactionTotal;
+                    $statement['clientCommission'] = null;
+                    $statement['adjustments'] = null;
+                    $statement['taxAmount'] = null;
+                    $statement['netPayable'] = null;
+                    $statement['billingStatus'] = 'TRANSACTION SUMMARY';
+                    $statement['summaryNote'] = 'Commission and payable breakdowns are available for monthly statements only.';
+                }
                 $transactions = array_values(array_filter($payments, fn (array $payment): bool => (float) ($payment['transactionFee'] ?? 0) > 0));
                 $billableTransactionCount = count($transactions);
                 $transactionBreakdowns = $feeBreakdown->forPayments($transactions);
-                $previousTransactionsUrl = $page > 1 ? route('billing.index', ['clientId' => $clientId, 'period' => $period, 'transactionPage' => $page - 1]) . '#billing-transactions' : null;
-                $nextTransactionsUrl = $page < $lastPage ? route('billing.index', ['clientId' => $clientId, 'period' => $period, 'transactionPage' => $page + 1]) . '#billing-transactions' : null;
+                $previousTransactionsUrl = $page > 1 ? route('billing.index', ['clientId' => $clientId, 'periodType' => $periodType, 'period' => $period, 'transactionPage' => $page - 1]) . '#billing-transactions' : null;
+                $nextTransactionsUrl = $page < $lastPage ? route('billing.index', ['clientId' => $clientId, 'periodType' => $periodType, 'period' => $period, 'transactionPage' => $page + 1]) . '#billing-transactions' : null;
             } catch (Throwable $e) { report($e); $transactionsError = 'Billable transactions could not be loaded for this client and period.'; }
 
             if (is_array($statement)) {
                 $billingStatus = strtoupper((string) ($statement['billingStatus'] ?? ''));
                 $hasSuccessfulTransactions = (int) ($statement['successfulTransactions'] ?? 0) > 0;
                 $hasPositivePayable = (float) ($statement['netPayable'] ?? 0) > 0;
-                $hasPayableActivity = $hasSuccessfulTransactions && $hasPositivePayable;
-                $periodFinished = $period < now()->format('Y-m');
+                $hasPayableActivity = $periodType === 'monthly' && $hasSuccessfulTransactions && $hasPositivePayable;
+                $periodFinished = $rangeEnd->lt(now()->startOfDay()) && $periodType === 'monthly';
                 $statementClosed = $billingStatus === 'CLOSED';
                 $canCloseNow = $hasPayableActivity && $periodFinished && $billingStatus === 'OPEN';
                 $canProceedToClose = $hasPayableActivity && ($statementClosed || $canCloseNow);
@@ -87,6 +118,8 @@ class BillingController extends Controller
             'statement' => $statement,
             'clientId' => $clientId,
             'period' => $period,
+            'periodType' => $periodType,
+            'periodLabel' => $periodLabel,
             'step' => $step,
             'workflowError' => $workflowError,
             'hasPayableActivity' => $hasPayableActivity,
@@ -165,6 +198,57 @@ class BillingController extends Controller
         abort_if($id === '', 403, 'Your account needs a unique gateway operator ID before this financial action.');
         abort_if(strlen($id) < 1 || strlen($id) > 50, 422, 'Operator ID must be between 1 and 50 characters.');
         return $id;
+    }
+
+    private function periodRange(string $type, string $value): array
+    {
+        try {
+            $start = match ($type) {
+                'daily' => CarbonImmutable::createFromFormat('!Y-m-d', $value),
+                'weekly' => CarbonImmutable::createFromFormat('!o-\\WW', $value)->startOfWeek(),
+                'monthly' => CarbonImmutable::createFromFormat('!Y-m', $value),
+                'quarterly' => $this->quarterStart($value),
+                'annually' => CarbonImmutable::createFromFormat('!Y', $value),
+                default => throw new \InvalidArgumentException('Choose a supported billing period.'),
+            };
+        } catch (\Throwable) {
+            throw new \InvalidArgumentException('Enter a valid date for the selected billing period.');
+        }
+
+        if (!$start || $start->isFuture()) {
+            throw new \InvalidArgumentException('Statements are available only through today.');
+        }
+
+        $end = match ($type) {
+            'daily' => $start,
+            'weekly' => $start->endOfWeek(),
+            'monthly' => $start->endOfMonth(),
+            'quarterly' => $start->addMonths(2)->endOfMonth(),
+            'annually' => $start->endOfYear(),
+        };
+        if ($end->gt(now())) $end = now();
+
+        return [$start, $end, $this->periodLabel($type, $start, $end)];
+    }
+
+    private function quarterStart(string $value): CarbonImmutable
+    {
+        if (!preg_match('/^(\\d{4})-Q([1-4])$/', $value, $matches)) {
+            throw new \InvalidArgumentException('Enter a valid quarter, such as 2026-Q1.');
+        }
+
+        return CarbonImmutable::create((int) $matches[1], (((int) $matches[2] - 1) * 3) + 1, 1)->startOfDay();
+    }
+
+    private function periodLabel(string $type, CarbonImmutable $start, CarbonImmutable $end): string
+    {
+        return match ($type) {
+            'daily' => $start->format('d M Y'),
+            'weekly' => $start->format('d M Y').' – '.$end->format('d M Y'),
+            'monthly' => $start->format('F Y'),
+            'quarterly' => 'Q'.$start->quarter.' '.$start->year,
+            'annually' => $start->format('Y'),
+        };
     }
 
 }

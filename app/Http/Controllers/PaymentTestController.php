@@ -6,6 +6,7 @@ use App\Models\PaymentTestOperation;
 use App\Models\PaymentTestPreset;
 use App\Services\AuditService;
 use App\Services\PaymentTestApiService;
+use App\Support\TransactionReference;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -97,7 +98,7 @@ class PaymentTestController extends Controller
             }
         }
         if (array_key_exists('customerId', $fields)) {
-            $fields['uniqueId'] = (string) Str::uuid();
+            $fields['uniqueId'] = TransactionReference::generate(str_starts_with($operation, 'gepg.') ? 'GEPG' : 'LUKU');
         }
         $payload = $this->payload($operation, $fields);
         $operationId = (string) Str::uuid();
@@ -142,7 +143,7 @@ class PaymentTestController extends Controller
             'gepg.verify' => $customer() + ['PaymentDetails' => ['AccountID' => $get('controlNumber')]],
             'gepg.pay.single' => $customer() + [
                 'PaymentDetails' => ['AccountID' => $get('controlNumber'), 'Amount' => $get('amount')],
-                'InfoFields' => ['InfoField1' => $get('debitAccount'), 'InfoField2' => $get('channel'), 'InfoField3' => $get('paymentReference'), 'InfoField4' => $get('description'), 'InfoField5' => $get('bankCode')],
+                'InfoFields' => ['InfoField1' => $get('debitAccount'), 'InfoField2' => $get('channel'), 'InfoField3' => $get('uniqueId'), 'InfoField4' => $get('description'), 'InfoField5' => $get('bankCode')],
                 'Customerdetail' => ['MobileNumber' => $get('mobileNumber')],
             ],
             'gepg.pay.multiple' => $customer() + [
@@ -150,7 +151,7 @@ class PaymentTestController extends Controller
                 'InfoFields' => [
                     'InfoField1' => $get('debitAccount'),
                     'InfoField2' => $get('channel'),
-                    'InfoField3' => $get('paymentReference'),
+                    'InfoField3' => $get('uniqueId'),
                     'InfoField5' => $get('bankCode'),
                     'InfoField7' => json_encode($billRows, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
                 ],
@@ -192,20 +193,19 @@ class PaymentTestController extends Controller
 
     private function forms(): array
     {
-        $uuid = fn () => (string) Str::uuid();
         $text = fn (string $name, string $label, mixed $default = '', array $rules = ['required', 'string', 'max:150'], string $type = 'text', string $step = '') => compact('name', 'label', 'default', 'rules', 'type', 'step');
         $money = fn (string $name, string $label, string $default) => $text($name, $label, $default, ['required', 'numeric', 'gt:0', 'decimal:0,2'], 'number', '0.01');
         $repeater = fn (string $name, string $label, array $fields, array $defaults) => ['name' => $name, 'label' => $label, 'rules' => ['required', 'array', 'min:1', 'max:20'], 'fields' => $fields, 'defaults' => $defaults];
 
         return [
             'gepg.verify' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('controlNumber', 'Control number', '995260070168')]],
-            'gepg.pay.single' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('controlNumber', 'Control number', '995260070168'), $money('amount', 'Amount (TZS)', '100000.00'), $text('debitAccount', 'Debit account', '20110012345'), $text('channel', 'Payment channel', 'AIRTELMONEY'), $text('paymentReference', 'Unique payment reference', $uuid()), $text('description', 'Description', 'GEPG single bill'), $text('bankCode', 'Bank code', '001001'), $text('mobileNumber', 'Customer mobile number', '255712345678')]],
-            'gepg.pay.multiple' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('controlNumber', 'Account control number', '995260070168'), $money('amount', 'Total amount (TZS)', '150000.00'), $text('debitAccount', 'Debit account', '20110012345'), $text('channel', 'Payment channel', 'AIRTELMONEY'), $text('paymentReference', 'Unique payment reference', $uuid()), $text('bankCode', 'Bank code', '001001'), $text('mobileNumber', 'Customer mobile number', '255712345678')], 'repeaters' => [$repeater('bills', 'Bills in this payment (amounts must total the payment amount)', [$text('billControlNumb', 'Bill control number'), $money('billAmount', 'Bill amount (TZS)', '100000.00'), $text('paymentDescription', 'Description', '', ['required', 'string', 'max:120'])], [['billControlNumb' => '995260070168', 'billAmount' => '100000.00', 'paymentDescription' => 'Tuition'], ['billControlNumb' => '995260070169', 'billAmount' => '50000.00', 'paymentDescription' => 'Accommodation']])]],
+            'gepg.pay.single' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('controlNumber', 'Control number', '995260070168'), $money('amount', 'Amount (TZS)', '100000.00'), $text('debitAccount', 'Debit account', '20110012345'), $text('channel', 'Payment channel', 'AIRTELMONEY'), $text('paymentReference', 'Unique payment reference', TransactionReference::generate('GEPG')), $text('description', 'Description', 'GEPG single bill'), $text('bankCode', 'Bank code', '001001'), $text('mobileNumber', 'Customer mobile number', '255712345678')]],
+            'gepg.pay.multiple' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('controlNumber', 'Account control number', '995260070168'), $money('amount', 'Total amount (TZS)', '150000.00'), $text('debitAccount', 'Debit account', '20110012345'), $text('channel', 'Payment channel', 'AIRTELMONEY'), $text('paymentReference', 'Unique payment reference', TransactionReference::generate('GEPG')), $text('bankCode', 'Bank code', '001001'), $text('mobileNumber', 'Customer mobile number', '255712345678')], 'repeaters' => [$repeater('bills', 'Bills in this payment (amounts must total the payment amount)', [$text('billControlNumb', 'Bill control number'), $money('billAmount', 'Bill amount (TZS)', '100000.00'), $text('paymentDescription', 'Description', '', ['required', 'string', 'max:120'])], [['billControlNumb' => '995260070168', 'billAmount' => '100000.00', 'paymentDescription' => 'Tuition'], ['billControlNumb' => '995260070169', 'billAmount' => '50000.00', 'paymentDescription' => 'Accommodation']])]],
             'gepg.callback.success' => ['fields' => [$text('thirdpartyReference', 'Third-party payment reference'), $text('gwxReference', 'Gateway reference'), $text('billerReceipt', 'Biller receipt', '', ['nullable', 'string', 'max:100'])]],
             'gepg.callback.reversed' => ['fields' => [$text('thirdpartyReference', 'Third-party payment reference'), $text('gwxReference', 'Gateway reference')]],
             'luku.verify' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('meterNumber', 'Meter number', '24730238417')]],
-            'luku.pay.normal' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('meterNumber', 'Meter number', '24730238417'), $money('amount', 'Amount (TZS)', '2000.00'), $text('referenceNumber', 'Reference number', '7052Y450452'), $text('mobileNumber', 'Customer mobile number', '255712345678'), $text('firstName', 'First name', 'John'), $text('lastName', 'Last name', 'Doe')]],
-            'luku.pay.kopa' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('meterNumber', 'Meter number', '24730238417'), $money('amount', 'Amount (TZS)', '1000.00'), $text('referenceNumber', 'Reference number', '7052Y450452-KOPA'), $text('debitAccount', 'Debit account', '20110012345'), $text('mobileNumber', 'Customer mobile number', '255712345678'), $text('firstName', 'First name', 'John'), $text('lastName', 'Last name', 'Doe'), $text('email', 'Email address', 'john.doe@example.com', ['required', 'email', 'max:150'])]],
+            'luku.pay.normal' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('meterNumber', 'Meter number', '24730238417'), $money('amount', 'Amount (TZS)', '2000.00'), $text('referenceNumber', 'Reference number', TransactionReference::generate('LUKU')), $text('mobileNumber', 'Customer mobile number', '255712345678'), $text('firstName', 'First name', 'John'), $text('lastName', 'Last name', 'Doe')]],
+            'luku.pay.kopa' => ['fields' => [$text('customerId', 'Customer ID', 'CL001'), $text('meterNumber', 'Meter number', '24730238417'), $money('amount', 'Amount (TZS)', '1000.00'), $text('referenceNumber', 'Reference number', TransactionReference::generate('LUKU')), $text('debitAccount', 'Debit account', '20110012345'), $text('mobileNumber', 'Customer mobile number', '255712345678'), $text('firstName', 'First name', 'John'), $text('lastName', 'Last name', 'Doe'), $text('email', 'Email address', 'john.doe@example.com', ['required', 'email', 'max:150'])]],
             'luku.last_token' => ['fields' => [$text('meterNumber', 'Meter number', '24730238417'), $text('mobileNumber', 'Customer mobile number', '255712345678')]],
             'luku.callback.success' => ['fields' => [$text('requestId', 'Payment request ID'), $text('callbackMessage', 'Callback status message', 'Success'), $text('pspReceiptNumber', 'PSP receipt number', '99024202772310280'), $text('gepgReceiptNumber', 'GEPG receipt number', 'EC1001234567'), $text('transactionDateTime', 'Transaction date and time', '2026-11-27T10:30:00'), $text('meterNumber', 'Meter number', '24730238417'), $text('token', 'Token', '69379464660019014032'), $text('units', 'Units', '12.5'), $text('currency', 'Currency', 'TZS'), $text('cost', 'Cost', '2000'), $text('paidAmount', 'Paid amount', '2000'), $text('tokenMessage', 'Token message', 'Token generated')], 'repeaters' => [$repeater('charges', 'Charges', [$text('name', 'Charge name'), $text('rate', 'Rate', '18', ['required', 'numeric', 'min:0']), $text('amount', 'Charge amount', '305.08', ['required', 'numeric', 'min:0'])], [['name' => 'VAT', 'rate' => '18', 'amount' => '305.08']])]],
             'luku.callback.failure' => ['fields' => [$text('requestId', 'Payment request ID'), $text('callbackMessage', 'Failure message', 'Token generation failed')]],

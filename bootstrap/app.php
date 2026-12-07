@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsurePortalAdmin;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsurePasswordChange;
+use App\Http\Middleware\EnsureClientPortal;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'portal.admin' => EnsurePortalAdmin::class,
             'portal.super-admin' => EnsureSuperAdmin::class,
             'portal.password-change' => EnsurePasswordChange::class,
+            'client.portal' => EnsureClientPortal::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {})

@@ -2,7 +2,7 @@
 @section('title','Billing & commissions')
 @section('heading','Billing & commissions')
 @section('content')
-<div class="mb-3"><h4 class="fw-bold mb-1">Billing & commissions</h4><div class="small-muted">Retrieve a client statement, review its transactions, then manage the billing lifecycle</div></div>
+<div class="mb-3"><h4 class="fw-bold mb-1">Billing & commissions</h4><div class="small-muted">Retrieve daily, weekly, monthly, quarterly, or annual client transaction statements. Monthly statements also include gateway billing breakdowns and actions.</div></div>
 
 <section class="panel p-3 p-lg-4 mb-3">
     @if(!auth()->user()->operator_id)<div class="alert alert-warning">Billing lookup is available. Closing or deciding a period requires a unique gateway operator ID on your account.</div>@endif
@@ -10,11 +10,11 @@
     @if($workflowError)<div class="alert alert-warning">{{ $workflowError }}</div>@endif
     <div class="billing-wizard">
         <nav class="billing-step-menu" aria-label="Billing workflow steps">
-            <a href="{{ route('billing.index', array_filter(['clientId'=>$clientId,'period'=>request('period'),'step'=>1])) }}" class="billing-step-link {{ $step===1?'active':($step>1?'complete':'') }}" @if($step===1) aria-current="step" @endif><span class="billing-step-number">1</span><span><strong>Select client</strong><small>Client ID and month</small></span></a>
+            <a href="{{ route('billing.index', array_filter(['clientId'=>$clientId,'periodType'=>$periodType,'period'=>request('period'),'step'=>1])) }}" class="billing-step-link {{ $step===1?'active':($step>1?'complete':'') }}" @if($step===1) aria-current="step" @endif><span class="billing-step-number">1</span><span><strong>Select client</strong><small>Client ID and period</small></span></a>
             @if($clientId && request()->filled('period'))
-                <a href="{{ route('billing.index',['clientId'=>$clientId,'period'=>request('period'),'step'=>2]) }}" class="billing-step-link {{ $step===2?'active':($step>2?'complete':'') }}" @if($step===2) aria-current="step" @endif><span class="billing-step-number">2</span><span><strong>Review statement</strong><small>Billing and transactions</small></span></a>
-                @if($canProceedToClose)<a href="{{ route('billing.index',['clientId'=>$clientId,'period'=>request('period'),'step'=>3]) }}" class="billing-step-link {{ $step===3?'active':($step>3?'complete':'') }}" @if($step===3) aria-current="step" @endif><span class="billing-step-number">3</span><span><strong>Close period</strong><small>Close monthly billing</small></span></a>@else<span class="billing-step-link disabled" aria-disabled="true"><span class="billing-step-number">3</span><span><strong>Close period</strong><small>Close monthly billing</small></span></span>@endif
-                @if($canProceedToDecision)<a href="{{ route('billing.index',['clientId'=>$clientId,'period'=>request('period'),'step'=>4]) }}" class="billing-step-link {{ $step===4?'active':'' }}" @if($step===4) aria-current="step" @endif><span class="billing-step-number">4</span><span><strong>Decide statement</strong><small>Approve or reject</small></span></a>@else<span class="billing-step-link disabled" aria-disabled="true"><span class="billing-step-number">4</span><span><strong>Decide statement</strong><small>Approve or reject</small></span></span>@endif
+                <a href="{{ route('billing.index',['clientId'=>$clientId,'periodType'=>$periodType,'period'=>request('period'),'step'=>2]) }}" class="billing-step-link {{ $step===2?'active':($step>2?'complete':'') }}" @if($step===2) aria-current="step" @endif><span class="billing-step-number">2</span><span><strong>Review statement</strong><small>Billing and transactions</small></span></a>
+                @if($canProceedToClose)<a href="{{ route('billing.index',['clientId'=>$clientId,'periodType'=>$periodType,'period'=>request('period'),'step'=>3]) }}" class="billing-step-link {{ $step===3?'active':($step>3?'complete':'') }}" @if($step===3) aria-current="step" @endif><span class="billing-step-number">3</span><span><strong>Close period</strong><small>Close monthly billing</small></span></a>@else<span class="billing-step-link disabled" aria-disabled="true"><span class="billing-step-number">3</span><span><strong>Close period</strong><small>Close monthly billing</small></span></span>@endif
+                @if($canProceedToDecision)<a href="{{ route('billing.index',['clientId'=>$clientId,'periodType'=>$periodType,'period'=>request('period'),'step'=>4]) }}" class="billing-step-link {{ $step===4?'active':'' }}" @if($step===4) aria-current="step" @endif><span class="billing-step-number">4</span><span><strong>Decide statement</strong><small>Approve or reject</small></span></a>@else<span class="billing-step-link disabled" aria-disabled="true"><span class="billing-step-number">4</span><span><strong>Decide statement</strong><small>Approve or reject</small></span></span>@endif
             @else
                 <span class="billing-step-link disabled"><span class="billing-step-number">2</span><span><strong>Review statement</strong><small>Billing and transactions</small></span></span>
                 <span class="billing-step-link disabled"><span class="billing-step-number">3</span><span><strong>Close period</strong><small>Close monthly billing</small></span></span>
@@ -24,16 +24,17 @@
 
         <div class="billing-step-content">
             @if($step===1)
-                <div class="section-title mb-1">Step 1 · Select client and period</div><div class="small-muted mb-3">Choose a client and billing month to load its statement.</div>
+                <div class="section-title mb-1">Step 1 · Select client and period</div><div class="small-muted mb-3">Choose a client and period type to load its statement.</div>
                 <form method="GET" action="{{ route('billing.index') }}" class="row g-3 align-items-end">
                     <div class="col-md-5"><label class="form-label" for="billing-client-id">Client ID</label><input class="form-control" id="billing-client-id" name="clientId" required value="{{ $clientId }}" placeholder="e.g. CL001"></div>
-                    <div class="col-md-4"><label class="form-label" for="billing-period">Billing period</label><input class="form-control" id="billing-period" type="month" name="period" required value="{{ $period }}"></div>
+                    <div class="col-md-3"><label class="form-label" for="billing-period-type">Billing frequency</label><select class="form-select" id="billing-period-type" name="periodType"><option value="daily" @selected($periodType==='daily')>Daily</option><option value="weekly" @selected($periodType==='weekly')>Weekly</option><option value="monthly" @selected($periodType==='monthly')>Monthly</option><option value="quarterly" @selected($periodType==='quarterly')>Quarterly</option><option value="annually" @selected($periodType==='annually')>Annually</option></select></div>
+                    <div class="col-md-3"><label class="form-label" for="billing-period">Period</label><input class="form-control" id="billing-period" name="period" type="month" required value="{{ $period }}"><div class="form-text" id="billing-period-help">Monthly statement through today for the current month.</div></div>
                     <input type="hidden" name="step" value="2">
                     <div class="col-md-3"><button class="btn btn-primary w-100">Load statement</button></div>
                 </form>
             @elseif($statement && $step===2)
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><div class="section-title">Step 2 · Review statement</div><div class="small-muted">{{ $clientId }} · {{ $period }}</div></div><span class="badge text-bg-light border">{{ $statement['billingStatus'] ?? 'Status unavailable' }}</span></div>
-                @if((int)($statement['successfulTransactions']??0)>0 && (float)($statement['netPayable']??0)>0)
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><div class="section-title">Step 2 · Review statement</div><div class="small-muted">{{ $clientId }} · {{ $periodLabel }}</div></div><span class="badge text-bg-light border">{{ $statement['billingStatus'] ?? 'Status unavailable' }}</span></div>
+                @if($periodType === 'monthly' && (int)($statement['successfulTransactions']??0)>0 && (float)($statement['netPayable']??0)>0)
                     <form method="POST" action="{{ route('billing.invoices.generate') }}" class="mb-3">@csrf<input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="period" value="{{ $period }}"><button class="btn btn-outline-primary"><i class="bi bi-file-earmark-pdf me-1"></i>Generate invoice</button></form>
                 @endif
                 <div class="row g-3 mb-3">
@@ -41,7 +42,8 @@
                         <div class="col-6 col-xl-3"><div class="metric"><div class="label">{{ $m[0] }}</div><div class="value mt-2">{{ is_null($m[1])?'Not configured':'TZS '.number_format((float)$m[1],2) }}</div></div></div>
                     @endforeach
                 </div>
-                <div class="panel p-3 mb-3"><div class="section-title mb-2">Statement breakdown</div><div class="table-responsive"><table class="table table-sm mb-0"><tbody>
+                @if($periodType !== 'monthly')<div class="alert alert-info">{{ $statement['summaryNote'] ?? 'Commission and payable breakdowns are available for monthly statements only.' }}</div>@endif
+                <div class="panel p-3 mb-3"><div class="section-title mb-2">{{ $periodType === 'monthly' ? 'Statement breakdown' : 'Transaction summary' }}</div><div class="table-responsive"><table class="table table-sm mb-0"><tbody>
                     @foreach(['successfulTransactions'=>'Successful transactions','totalTransactionFees'=>'Total transaction fees','nmbShare'=>'NMB share','craftSettlement'=>'Craft settlement','craftShare'=>'Craft Silicon share','clientCommission'=>'Client commission','adjustments'=>'Adjustments','taxAmount'=>'Tax amount','netPayable'=>'Net payable','taxStatus'=>'Tax status','billingStatus'=>'Billing status','paymentStatus'=>'Payment status'] as $key=>$label)
                         <tr><th class="text-muted fw-normal">{{ $label }}</th><td class="text-end fw-semibold">{{ in_array($key,['successfulTransactions','taxStatus','billingStatus','paymentStatus'])?($statement[$key]??'—'):(is_null($statement[$key]??null)?'—':'TZS '.number_format((float)$statement[$key],2)) }}</td></tr>
                     @endforeach
@@ -53,7 +55,7 @@
                     @endif
                 </div>
                 @if($canProceedToClose)
-                    <form method="GET" action="{{ route('billing.index') }}" class="d-flex justify-content-end"><input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="period" value="{{ $period }}"><input type="hidden" name="step" value="3"><button class="btn btn-primary">Continue to close period <i class="bi bi-arrow-right ms-1"></i></button></form>
+                    <form method="GET" action="{{ route('billing.index') }}" class="d-flex justify-content-end"><input type="hidden" name="clientId" value="{{ $clientId }}"><input type="hidden" name="periodType" value="{{ $periodType }}"><input type="hidden" name="period" value="{{ $period }}"><input type="hidden" name="step" value="3"><button class="btn btn-primary">Continue to close period <i class="bi bi-arrow-right ms-1"></i></button></form>
                 @else
                     <div class="alert alert-warning mb-0">@if(!$hasPayableActivity)This statement has no successful transactions with a positive payable amount.@elseif(strtoupper((string)($statement['billingStatus']??''))!=='OPEN' && strtoupper((string)($statement['billingStatus']??''))!=='CLOSED')The current billing status does not allow a close action.@elseOnly a finished billing period can proceed to closing.@endif</div>
                 @endif
@@ -78,6 +80,32 @@
     </div>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+    const billingType = document.getElementById('billing-period-type');
+    const billingPeriod = document.getElementById('billing-period');
+    const billingPeriodHelp = document.getElementById('billing-period-help');
+    const periodInputs = {
+        daily: { type: 'date', value: '{{ now()->toDateString() }}', max: '{{ now()->toDateString() }}', help: 'Select any date up to today.' },
+        weekly: { type: 'week', value: '{{ now()->format('o-\\WW') }}', max: '{{ now()->format('o-\\WW') }}', help: 'Select an ISO week; the current week includes transactions through today.' },
+        monthly: { type: 'month', value: '{{ now()->format('Y-m') }}', max: '{{ now()->format('Y-m') }}', help: 'Current month includes transactions through today.' },
+        quarterly: { type: 'text', placeholder: '2026-Q1', value: '{{ now()->format('Y') }}-Q{{ now()->quarter }}', help: 'Enter a quarter, for example 2026-Q1.' },
+        annually: { type: 'number', min: '2000', max: '{{ now()->year }}', value: '{{ now()->year }}', help: 'Enter a year up to {{ now()->year }}.' }
+    };
+    function updateBillingPeriodInput(resetValue = true) {
+        const config = periodInputs[billingType.value];
+        billingPeriod.type = config.type;
+        if (resetValue) billingPeriod.value = config.value;
+        billingPeriod.max = config.max || '';
+        billingPeriod.min = config.min || '';
+        billingPeriod.placeholder = config.placeholder || '';
+        billingPeriodHelp.textContent = config.help;
+    }
+    billingType?.addEventListener('change', updateBillingPeriodInput);
+    updateBillingPeriodInput(false);
+</script>
+@endpush
 
 @push('styles')
 <style>
