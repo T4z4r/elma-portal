@@ -298,7 +298,7 @@ class BillingController extends Controller
             'quarterly' => $start->addMonths(2)->endOfMonth(),
             'annually' => $start->endOfYear(),
         };
-        if ($end->gt(now())) $end = now();
+        if ($end->gt(CarbonImmutable::now())) $end = CarbonImmutable::now();
 
         return [$start, $end, $this->periodLabel($type, $start, $end)];
     }
