@@ -24,14 +24,7 @@
 
         <div class="billing-step-content">
             @if($step===1)
-                <div class="section-title mb-1">Step 1 · Select client and period</div><div class="small-muted mb-3">Choose a client and period type to load its statement.</div>
-                <form method="POST" action="{{ route('billing.runs.store') }}" class="row g-3 align-items-end">@csrf
-                    <div class="col-md-5"><label class="form-label" for="billing-client-id">Client ID</label><input class="form-control" id="billing-client-id" name="clientId" required value="{{ $clientId }}" placeholder="e.g. CL001"></div>
-                    <div class="col-md-3"><label class="form-label" for="billing-period-type">Billing frequency</label><select class="form-select" id="billing-period-type" name="periodType"><option value="daily" @selected($periodType==='daily')>Daily</option><option value="weekly" @selected($periodType==='weekly')>Weekly</option><option value="monthly" @selected($periodType==='monthly')>Monthly</option><option value="quarterly" @selected($periodType==='quarterly')>Quarterly</option><option value="annually" @selected($periodType==='annually')>Annually</option></select></div>
-                    <div class="col-md-3"><label class="form-label" for="billing-period">Period</label><input class="form-control" id="billing-period" name="period" type="month" required value="{{ $period }}"><div class="form-text" id="billing-period-help">Monthly statement through today for the current month.</div></div>
-                    <input type="hidden" name="step" value="2">
-                    <div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-plus-circle me-1"></i>Create billing</button></div>
-                </form>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3"><div><div class="section-title mb-1">Create a billing run</div><div class="small-muted">Start a new client billing statement using a selected period.</div></div><a class="btn btn-primary" href="{{ route('billing.runs.create') }}"><i class="bi bi-plus-circle me-1"></i>Create billing</a></div>
             @elseif($statement && $step===2)
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><div class="section-title">Step 2 · Review statement</div><div class="small-muted">{{ $clientId }} · {{ $periodLabel }}</div></div><span class="badge text-bg-light border">{{ $statement['billingStatus'] ?? 'Status unavailable' }}</span></div>
                 @if($periodType === 'monthly' && (int)($statement['successfulTransactions']??0)>0 && (float)($statement['netPayable']??0)>0)
@@ -91,32 +84,6 @@
 </section>
 @endif
 @endsection
-
-@push('scripts')
-<script>
-    const billingType = document.getElementById('billing-period-type');
-    const billingPeriod = document.getElementById('billing-period');
-    const billingPeriodHelp = document.getElementById('billing-period-help');
-    const periodInputs = {
-        daily: { type: 'date', value: '{{ now()->toDateString() }}', max: '{{ now()->toDateString() }}', help: 'Select any date up to today.' },
-        weekly: { type: 'week', value: '{{ now()->format('o-\\WW') }}', max: '{{ now()->format('o-\\WW') }}', help: 'Select an ISO week; the current week includes transactions through today.' },
-        monthly: { type: 'month', value: '{{ now()->format('Y-m') }}', max: '{{ now()->format('Y-m') }}', help: 'Current month includes transactions through today.' },
-        quarterly: { type: 'text', placeholder: '2026-Q1', value: '{{ now()->format('Y') }}-Q{{ now()->quarter }}', help: 'Enter a quarter, for example 2026-Q1.' },
-        annually: { type: 'number', min: '2000', max: '{{ now()->year }}', value: '{{ now()->year }}', help: 'Enter a year up to {{ now()->year }}.' }
-    };
-    function updateBillingPeriodInput(resetValue = true) {
-        const config = periodInputs[billingType.value];
-        billingPeriod.type = config.type;
-        if (resetValue) billingPeriod.value = config.value;
-        billingPeriod.max = config.max || '';
-        billingPeriod.min = config.min || '';
-        billingPeriod.placeholder = config.placeholder || '';
-        billingPeriodHelp.textContent = config.help;
-    }
-    billingType?.addEventListener('change', updateBillingPeriodInput);
-    updateBillingPeriodInput(false);
-</script>
-@endpush
 
 @push('styles')
 <style>

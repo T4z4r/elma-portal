@@ -14,6 +14,21 @@ use Throwable;
 
 class BillingController extends Controller
 {
+    public function create(Request $request)
+    {
+        $input = $request->validate([
+            'clientId' => ['nullable', 'string', 'max:100'],
+            'periodType' => ['nullable', 'in:daily,weekly,monthly,quarterly,annually'],
+            'period' => ['nullable', 'string', 'max:10'],
+        ]);
+
+        return view('billing.create', [
+            'clientId' => $input['clientId'] ?? '',
+            'periodType' => $input['periodType'] ?? 'monthly',
+            'period' => $input['period'] ?? now()->format('Y-m'),
+        ]);
+    }
+
     public function createRun(Request $request, GatewayApiService $gateway)
     {
         $data = $request->validate([
