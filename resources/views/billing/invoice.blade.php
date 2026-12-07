@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(($clientViewer ?? false) ? 'layouts.client' : 'layouts.app')
 @section('title','Invoice '.$invoice->invoice_number)
 @section('heading','Billing invoice')
 @section('content')
@@ -14,10 +14,10 @@
 @php($taxStatus = strtoupper(trim((string)($statement['taxStatus'] ?? ''))))
 @php($taxEnabled = $taxAmount != 0 || in_array($taxStatus, ['ENABLED','ACTIVE','APPLIED','APPROVED','TAXABLE'], true))
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
-    <a class="btn btn-outline-secondary" href="{{ route('billing.index',['clientId'=>$invoice->client_id,'period'=>$invoice->period,'step'=>2]) }}"><i class="bi bi-arrow-left me-1"></i>Back to billing</a>
+    <a class="btn btn-outline-secondary" href="{{ ($clientViewer ?? false) ? route('client.billing',['period'=>$invoice->period]) : route('billing.index',['clientId'=>$invoice->client_id,'period'=>$invoice->period,'step'=>2]) }}"><i class="bi bi-arrow-left me-1"></i>Back to billing</a>
     <div class="d-flex flex-wrap gap-2">
         <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print / Save PDF</button>
-        @if(!($shared??false))
+        @if(!($shared??false) && !($clientViewer??false))
             <form method="POST" action="{{ route('billing.invoices.share',$invoice) }}" class="d-flex gap-2">@csrf<select class="form-select" name="expires_in" aria-label="Share link expiry"><option value="7">7 days</option><option value="1">1 day</option><option value="30">30 days</option></select><button class="btn btn-outline-primary"><i class="bi bi-share me-1"></i>Create share link</button></form>
         @endif
     </div>

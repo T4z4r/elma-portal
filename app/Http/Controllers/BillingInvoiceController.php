@@ -23,8 +23,40 @@ class BillingInvoiceController extends Controller
             'billedToPhone' => ['nullable', 'string', 'max:60'],
         ]);
 
+        return $this->createInvoice($request, $gateway, $audit, $data['clientId'], $data['period'], [
+            'name' => $data['billedToName'] ?? null,
+            'address' => $data['billedToAddress'] ?? null,
+            'email' => $data['billedToEmail'] ?? null,
+            'phone' => $data['billedToPhone'] ?? null,
+        ], $request->user()->id, false);
+    }
+
+    public function generateForClient(Request $request, GatewayApiService $gateway, AuditService $audit)
+    {
+        $data = $request->validate([
+            'period' => ['required', 'date_format:Y-m'],
+            'billedToAddress' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $clientUser = $request->user('client');
+        $clientId = (string) $clientUser->client_id;
+        $existing = BillingInvoice::query()->where('client_id', $clientId)->where('period', $data['period'])->first();
+        if ($existing) {
+            return redirect()->route('client.invoices.show', $existing)->with('info', 'An invoice already exists for this billing period.');
+        }
+
+        return $this->createInvoice($request, $gateway, $audit, $clientId, $data['period'], [
+            'name' => $clientUser->name,
+            'address' => $data['billedToAddress'] ?? null,
+            'email' => $clientUser->email,
+            'phone' => $clientUser->phone,
+        ], null, true);
+    }
+
+    private function createInvoice(Request $request, GatewayApiService $gateway, AuditService $audit, string $clientId, string $period, array $billedToData, ?int $createdBy, bool $clientGenerated)
+    {
+
         try {
-            $statement = $gateway->billingForClient($data['clientId'], $data['period']);
+            $statement = $gateway->billingForClient($clientId, $period);
         } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['invoice' => 'The statement could not be refreshed. No invoice was generated.']);
@@ -33,7 +65,7 @@ class BillingInvoiceController extends Controller
         abort_if((int) ($statement['successfulTransactions'] ?? 0) < 1 || (float) ($statement['netPayable'] ?? 0) <= 0, 422, 'An invoice requires successful transactions and a positive net payable.');
 
         try {
-            [$transactionCounts, $transactionFees] = $this->transactionBreakdown($gateway, $data['clientId'], $data['period']);
+            [$transactionCounts, $transactionFees] = $this->transactionBreakdown($gateway, $clientId, $period);
         } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['invoice' => 'Transaction counts could not be verified by service. No invoice was generated.']);
@@ -56,32 +88,42 @@ class BillingInvoiceController extends Controller
         $statement['invoiceTransactionCounts'] = $transactionCounts;
         $statement['invoiceCommissionByService'] = $commissionByService;
         $statement['billedTo'] = [
-            'name' => trim((string) ($data['billedToName'] ?? '')) ?: 'Client '.$data['clientId'],
-            'address' => trim((string) ($data['billedToAddress'] ?? '')) ?: null,
-            'email' => trim((string) ($data['billedToEmail'] ?? '')) ?: null,
-            'phone' => trim((string) ($data['billedToPhone'] ?? '')) ?: null,
+            'name' => trim((string) ($billedToData['name'] ?? '')) ?: 'Client '.$clientId,
+            'address' => trim((string) ($billedToData['address'] ?? '')) ?: null,
+            'email' => trim((string) ($billedToData['email'] ?? '')) ?: null,
+            'phone' => trim((string) ($billedToData['phone'] ?? '')) ?: null,
         ];
 
         $invoice = BillingInvoice::updateOrCreate(
-            ['client_id' => $data['clientId'], 'period' => $data['period']],
+            ['client_id' => $clientId, 'period' => $period],
             [
-                'invoice_number' => 'INV-'.$data['period'].'-'.Str::upper(Str::random(8)),
+                'invoice_number' => 'INV-'.$period.'-'.Str::upper(Str::random(8)),
                 'statement' => $statement,
-                'created_by' => $request->user()->id,
+                'created_by' => $createdBy,
                 'share_token_hash' => null,
                 'share_expires_at' => null,
             ],
         );
 
-        $audit->record($request, 'billing.invoice.generate', true, 'billing_invoice', (string) $invoice->id, 'Generated invoice '.$invoice->invoice_number.'.');
+        if (!$clientGenerated) {
+            $audit->record($request, 'billing.invoice.generate', true, 'billing_invoice', (string) $invoice->id, 'Generated invoice '.$invoice->invoice_number.'.');
+            return redirect()->route('billing.invoices.show', $invoice)->with('success', 'Invoice generated.');
+        }
 
-        return redirect()->route('billing.invoices.show', $invoice)->with('success', 'Invoice generated.');
+        return redirect()->route('client.invoices.show', $invoice)->with('success', 'Invoice generated.');
     }
 
     public function show(BillingInvoice $invoice)
     {
         $branding = InvoiceBrandingSetting::query()->first();
         return view('billing.invoice', compact('invoice', 'branding'));
+    }
+
+    public function showForClient(Request $request, BillingInvoice $invoice)
+    {
+        abort_unless((string) $invoice->client_id === (string) $request->user('client')->client_id, 404);
+        $branding = InvoiceBrandingSetting::query()->first();
+        return view('billing.invoice', compact('invoice', 'branding'))->with('clientViewer', true);
     }
 
     public function share(Request $request, BillingInvoice $invoice, AuditService $audit)

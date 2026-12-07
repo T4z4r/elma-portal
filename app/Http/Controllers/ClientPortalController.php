@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TestTransaction;
+use App\Models\BillingInvoice;
 use App\Services\GatewayApiService;
 use App\Support\PaymentStatus;
 use Illuminate\Http\Request;
@@ -10,13 +11,6 @@ use Throwable;
 
 class ClientPortalController extends Controller
 {
-    public function apiDocumentation(Request $request)
-    {
-        return view('client.api-documentation', [
-            'clientId' => $request->user('client')->client_id,
-        ]);
-    }
-
     public function dashboard(Request $request, GatewayApiService $gateway)
     {
         $clientId = $request->user('client')->client_id;
@@ -134,6 +128,7 @@ class ClientPortalController extends Controller
     {
         $data = $request->validate(['period' => ['nullable', 'date_format:Y-m']]);
         $period = $data['period'] ?? now()->format('Y-m');
+        $invoice = BillingInvoice::query()->where('client_id', $request->user('client')->client_id)->where('period', $period)->first();
         $statement = null;
         $error = null;
 
@@ -144,6 +139,6 @@ class ClientPortalController extends Controller
             $error = 'Your billing statement could not be loaded. Please try again later or contact your client administrator.';
         }
 
-        return view('client.billing', compact('statement', 'period', 'error'));
+        return view('client.billing', compact('statement', 'period', 'error', 'invoice'));
     }
 }

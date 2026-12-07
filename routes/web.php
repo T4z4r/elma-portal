@@ -37,7 +37,8 @@ Route::middleware(['auth:client', 'client.portal'])->prefix('client')->name('cli
     Route::post('/password/change', [ClientPortalPasswordController::class, 'update'])->name('password.update');
     Route::get('/transactions', [ClientPortalController::class, 'transactions'])->name('transactions');
     Route::get('/billing', [ClientPortalController::class, 'billing'])->name('billing');
-    Route::get('/api-documentation', [ClientPortalController::class, 'apiDocumentation'])->name('api-docs');
+    Route::post('/billing/invoices', [BillingInvoiceController::class, 'generateForClient'])->name('invoices.generate');
+    Route::get('/billing/invoices/{invoice}', [BillingInvoiceController::class, 'showForClient'])->name('invoices.show');
     Route::get('/charges', [ClientChargeController::class, 'calculator'])->name('charges.calculator');
     Route::get('/charges/reference-bands', [ClientChargeController::class, 'bands'])->name('charges.bands');
     Route::get('/users', [ClientPortalUserController::class, 'index'])->name('users.index');
