@@ -9,7 +9,7 @@ class TransactionReference
         $suffix = str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT);
 
         return match (strtoupper($service)) {
-            'LUKU' => '-CS001LU'.$suffix.'-',
+            'LUKU' => 'CS001LU'.$suffix,
             'GEPG' => 'CSCS001GE'.$suffix,
             default => throw new \InvalidArgumentException('Unsupported transaction service.'),
         };
@@ -34,6 +34,6 @@ class TransactionReference
         }
         $suffix = str_pad(substr($suffix, -12), 12, '0', STR_PAD_LEFT);
 
-        return $service === 'LUKU' ? '-CS001LU'.$suffix.'-' : 'CSCS001GE'.$suffix;
+        return $service === 'LUKU' ? 'CS001LU'.$suffix : 'CSCS001GE'.$suffix;
     }
 }

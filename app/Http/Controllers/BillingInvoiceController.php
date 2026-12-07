@@ -17,6 +17,10 @@ class BillingInvoiceController extends Controller
         $data = $request->validate([
             'clientId' => ['required', 'string', 'max:100'],
             'period' => ['required', 'date_format:Y-m'],
+            'billedToName' => ['nullable', 'string', 'max:150'],
+            'billedToAddress' => ['nullable', 'string', 'max:1000'],
+            'billedToEmail' => ['nullable', 'email', 'max:255'],
+            'billedToPhone' => ['nullable', 'string', 'max:60'],
         ]);
 
         try {
@@ -51,6 +55,12 @@ class BillingInvoiceController extends Controller
         }
         $statement['invoiceTransactionCounts'] = $transactionCounts;
         $statement['invoiceCommissionByService'] = $commissionByService;
+        $statement['billedTo'] = [
+            'name' => trim((string) ($data['billedToName'] ?? '')) ?: 'Client '.$data['clientId'],
+            'address' => trim((string) ($data['billedToAddress'] ?? '')) ?: null,
+            'email' => trim((string) ($data['billedToEmail'] ?? '')) ?: null,
+            'phone' => trim((string) ($data['billedToPhone'] ?? '')) ?: null,
+        ];
 
         $invoice = BillingInvoice::updateOrCreate(
             ['client_id' => $data['clientId'], 'period' => $data['period']],
