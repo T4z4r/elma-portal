@@ -11,7 +11,7 @@
     <div class="col-6 col-xl-3"><div class="metric"><div class="d-flex justify-content-between align-items-start"><div><div class="metric-label">Transactions this month</div><div class="metric-value">{{ number_format($summary['transactions']) }}</div></div><span class="metric-icon"><i class="bi bi-arrow-left-right"></i></span></div></div></div>
     <div class="col-6 col-xl-3"><div class="metric"><div class="d-flex justify-content-between align-items-start"><div><div class="metric-label">Successful on this page</div><div class="metric-value">{{ number_format($summary['successful']) }}</div></div><span class="metric-icon"><i class="bi bi-check2-circle"></i></span></div></div></div>
     <div class="col-6 col-xl-3"><div class="metric"><div class="d-flex justify-content-between align-items-start"><div><div class="metric-label">Successful transaction value</div><div class="metric-value">TZS {{ number_format($summary['amount'], 2) }}</div></div><span class="metric-icon"><i class="bi bi-cash-stack"></i></span></div></div></div>
-    <div class="col-6 col-xl-3"><div class="metric"><div class="d-flex justify-content-between align-items-start"><div><div class="metric-label">Transaction fees</div><div class="metric-value">TZS {{ number_format($summary['fees'], 2) }}</div></div><span class="metric-icon"><i class="bi bi-receipt"></i></span></div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="d-flex justify-content-between align-items-start"><div><div class="metric-label">Transaction charges</div><div class="metric-value">TZS {{ number_format($summary['fees'], 2) }}</div></div><span class="metric-icon"><i class="bi bi-receipt"></i></span></div></div></div>
 </div>
 
 <div class="row g-3">
@@ -32,7 +32,7 @@
             @if($billingError)<div class="alert alert-warning small mb-0">{{ $billingError }}</div>
             @elseif(is_array($statement))
                 <div class="d-flex justify-content-between py-2 border-bottom"><span class="small-muted">Successful transactions</span><strong>{{ isset($statement['successfulTransactions'])?number_format((int)$statement['successfulTransactions']):'—' }}</strong></div>
-                <div class="d-flex justify-content-between py-2 border-bottom"><span class="small-muted">Transaction fees</span><strong>{{ isset($statement['totalTransactionFees'])?'TZS '.number_format((float)$statement['totalTransactionFees'],2):'—' }}</strong></div>
+                <div class="d-flex justify-content-between py-2 border-bottom"><span class="small-muted">Transaction charges</span><strong>{{ isset($statement['totalTransactionFees'])?'TZS '.number_format((float)$statement['totalTransactionFees'],2):'—' }}</strong></div>
                 <div class="d-flex justify-content-between py-2 border-bottom"><span class="small-muted">Client commission</span><strong>{{ isset($statement['clientCommission'])?'TZS '.number_format((float)$statement['clientCommission'],2):'—' }}</strong></div>
                 <div class="d-flex justify-content-between py-2"><span class="small-muted">Net payable</span><strong class="text-success">{{ isset($statement['netPayable'])?'TZS '.number_format((float)$statement['netPayable'],2):'—' }}</strong></div>
                 <div class="mt-3"><span class="badge text-bg-light border">{{ $statement['billingStatus']??'Statement available' }}</span></div>

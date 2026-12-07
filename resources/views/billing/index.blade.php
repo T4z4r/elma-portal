@@ -25,12 +25,12 @@
         <div class="billing-step-content">
             @if($step===1)
                 <div class="section-title mb-1">Step 1 · Select client and period</div><div class="small-muted mb-3">Choose a client and period type to load its statement.</div>
-                <form method="GET" action="{{ route('billing.index') }}" class="row g-3 align-items-end">
+                <form method="POST" action="{{ route('billing.runs.store') }}" class="row g-3 align-items-end">@csrf
                     <div class="col-md-5"><label class="form-label" for="billing-client-id">Client ID</label><input class="form-control" id="billing-client-id" name="clientId" required value="{{ $clientId }}" placeholder="e.g. CL001"></div>
                     <div class="col-md-3"><label class="form-label" for="billing-period-type">Billing frequency</label><select class="form-select" id="billing-period-type" name="periodType"><option value="daily" @selected($periodType==='daily')>Daily</option><option value="weekly" @selected($periodType==='weekly')>Weekly</option><option value="monthly" @selected($periodType==='monthly')>Monthly</option><option value="quarterly" @selected($periodType==='quarterly')>Quarterly</option><option value="annually" @selected($periodType==='annually')>Annually</option></select></div>
                     <div class="col-md-3"><label class="form-label" for="billing-period">Period</label><input class="form-control" id="billing-period" name="period" type="month" required value="{{ $period }}"><div class="form-text" id="billing-period-help">Monthly statement through today for the current month.</div></div>
                     <input type="hidden" name="step" value="2">
-                    <div class="col-md-3"><button class="btn btn-primary w-100">Load statement</button></div>
+                    <div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-plus-circle me-1"></i>Create billing</button></div>
                 </form>
             @elseif($statement && $step===2)
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><div class="section-title">Step 2 · Review statement</div><div class="small-muted">{{ $clientId }} · {{ $periodLabel }}</div></div><span class="badge text-bg-light border">{{ $statement['billingStatus'] ?? 'Status unavailable' }}</span></div>
@@ -79,6 +79,17 @@
         </div>
     </div>
 </section>
+@if($step===1)
+<section class="panel p-3 p-lg-4 mt-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><h2 class="section-title mb-1">Previous billings</h2><div class="small-muted">Saved billing runs across all clients and period types.</div></div><span class="badge text-bg-light border">{{ number_format($billingHistory->total()) }} records</span></div>
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Client</th><th>Frequency</th><th>Period</th><th class="text-end">Successful transactions</th><th class="text-end">Net payable</th><th>Status</th><th></th></tr></thead><tbody>
+        @forelse($billingHistory as $run)
+            <tr><td class="fw-semibold">{{ $run->client_id }}</td><td>{{ ucfirst($run->period_type) }}</td><td>{{ $run->period_label }}</td><td class="text-end">{{ number_format($run->transaction_count) }}</td><td class="text-end">{{ is_null($run->statement['netPayable']??null)?'—':'TZS '.number_format((float)$run->statement['netPayable'],2) }}</td><td><span class="badge text-bg-light border">{{ $run->statement['billingStatus']??'—' }}</span></td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('billing.index',['clientId'=>$run->client_id,'periodType'=>$run->period_type,'period'=>$run->period_key,'step'=>2]) }}">Open</a></td></tr>
+        @empty<tr><td colspan="7" class="text-center text-secondary py-4">No billing runs have been created yet.</td></tr>@endforelse
+    </tbody></table></div>
+    @if($billingHistory->hasPages())<div class="mt-3">{{ $billingHistory->links() }}</div>@endif
+</section>
+@endif
 @endsection
 
 @push('scripts')

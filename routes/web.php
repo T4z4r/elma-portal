@@ -72,6 +72,7 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
     });
     Route::get('/client-portfolio', fn (\Illuminate\Http\Request $request) => redirect()->route('clients.index', $request->query()))->middleware('can:clients.view')->name('clients.portfolio');
     Route::get('/billing', [BillingController::class, 'index'])->middleware('can:billing.view')->name('billing.index');
+    Route::post('/billing/runs', [BillingController::class, 'createRun'])->middleware('can:billing.view')->name('billing.runs.store');
     Route::post('/billing/invoices', [BillingInvoiceController::class, 'generate'])->middleware('can:billing.view')->name('billing.invoices.generate');
     Route::post('/billing/invoices/{invoice}/share', [BillingInvoiceController::class, 'share'])->middleware('can:billing.view')->name('billing.invoices.share');
     Route::get('/billing/invoices/{invoice}', [BillingInvoiceController::class, 'show'])->middleware('can:billing.view')->name('billing.invoices.show');

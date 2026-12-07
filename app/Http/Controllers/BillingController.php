@@ -5,13 +5,83 @@ namespace App\Http\Controllers;
 use App\Services\GatewayApiService;
 use App\Services\AuditService;
 use App\Services\ReferenceFeeBreakdownService;
+use App\Models\BillingRun;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class BillingController extends Controller
 {
+    public function createRun(Request $request, GatewayApiService $gateway)
+    {
+        $data = $request->validate([
+            'clientId' => ['required', 'string', 'max:100'],
+            'periodType' => ['required', 'in:daily,weekly,monthly,quarterly,annually'],
+            'period' => ['required', 'string', 'max:10'],
+        ]);
+
+        try {
+            [$rangeStart, $rangeEnd, $periodLabel] = $this->periodRange($data['periodType'], $data['period']);
+            $toDate = $rangeEnd->min(now())->toDateString();
+            $statement = null;
+
+            if ($data['periodType'] === 'monthly') {
+                $statement = $gateway->billingForClient($data['clientId'], $data['period']);
+            }
+
+            $paymentsResult = $gateway->payments([
+                'clientId' => $data['clientId'],
+                'service' => 'ALL',
+                'status' => 'SUCCESS',
+                'fromDate' => $rangeStart->toDateString(),
+                'toDate' => $toDate,
+                'page' => 1,
+                'pageSize' => 200,
+            ]);
+            $transactionCount = max(0, (int) ($paymentsResult['totalRecords'] ?? count($paymentsResult['payments'] ?? [])));
+
+            if ($data['periodType'] !== 'monthly') {
+                $statement = [
+                    'period' => $periodLabel,
+                    'successfulTransactions' => $transactionCount,
+                    'totalTransactionFees' => null,
+                    'clientCommission' => null,
+                    'adjustments' => null,
+                    'taxAmount' => null,
+                    'netPayable' => null,
+                    'billingStatus' => 'TRANSACTION SUMMARY',
+                    'paymentStatus' => '—',
+                    'summaryNote' => 'Non-monthly billing runs summarize successful transactions. Commission and payable breakdowns are available for monthly statements only.',
+                ];
+            }
+
+            $periodKey = $data['period'];
+            BillingRun::query()->updateOrCreate(
+                ['client_id' => $data['clientId'], 'period_type' => $data['periodType'], 'period_key' => $periodKey],
+                [
+                    'period_label' => $periodLabel,
+                    'statement' => $statement,
+                    'transaction_count' => $transactionCount,
+                    'created_by' => $request->user()->id,
+                ]
+            );
+
+            return redirect()->route('billing.index', [
+                'clientId' => $data['clientId'],
+                'periodType' => $data['periodType'],
+                'period' => $data['period'],
+                'step' => 2,
+            ])->with('success', 'Billing run created and saved to billing history.');
+        } catch (\InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['period' => $exception->getMessage()]);
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withInput()->withErrors(['gateway' => 'The billing run could not be created. Check the client, selected period, and gateway configuration.']);
+        }
+    }
+
     public function index(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
     {
         $input = $request->validate([
@@ -34,6 +104,7 @@ class BillingController extends Controller
         }
         $step = !empty($input['clientId']) && !empty($input['period']) ? (int) ($input['step'] ?? 2) : 1;
         $workflowError = null;
+        $billingHistory = BillingRun::query()->latest('updated_at')->paginate(15)->withQueryString();
         $hasPayableActivity = false;
         $canCloseNow = false;
         $canProceedToClose = false;
@@ -122,6 +193,7 @@ class BillingController extends Controller
             'periodLabel' => $periodLabel,
             'step' => $step,
             'workflowError' => $workflowError,
+            'billingHistory' => $billingHistory,
             'hasPayableActivity' => $hasPayableActivity,
             'canCloseNow' => $canCloseNow,
             'canProceedToClose' => $canProceedToClose,
