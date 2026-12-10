@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TestTransaction;
 use App\Services\GatewayApiService;
 use App\Services\ReferenceFeeBreakdownService;
 use App\Support\PaymentStatus;
@@ -55,7 +54,6 @@ class ClientPortalController extends Controller
             'fromDate' => ['nullable', 'date_format:Y-m-d'],
             'toDate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:fromDate'],
             'page' => ['nullable', 'integer', 'min:1'],
-            'source' => ['nullable', 'in:gateway,test'],
         ]);
         $clientUser = $request->user('client');
         $filters = array_merge(['service' => 'ALL', 'status' => 'ALL', 'page' => 1, 'pageSize' => 50], $filters, ['clientId' => $clientUser->client_id]);
@@ -64,37 +62,8 @@ class ClientPortalController extends Controller
         $error = null;
         $previousUrl = $nextUrl = null;
 
-        if (($filters['source'] ?? 'gateway') === 'test') {
-            $query = TestTransaction::query()->where('client_id', $clientUser->client_id);
-            if ($filters['service'] !== 'ALL') $query->where('service', $filters['service']);
-            if ($filters['status'] !== 'ALL') $query->where('status', $filters['status']);
-            if (!empty($filters['fromDate'])) $query->whereDate('payment_date', '>=', $filters['fromDate']);
-            if (!empty($filters['toDate'])) $query->whereDate('payment_date', '<=', $filters['toDate']);
-            $totalRecords = $query->count();
-            $lastPage = max(1, (int) ceil($totalRecords / $filters['pageSize']));
-            $page = min((int) $filters['page'], $lastPage);
-            $filters['page'] = $page;
-            $payments = $query->orderByDesc('payment_date')->forPage($page, $filters['pageSize'])->get()->map(fn (TestTransaction $transaction): array => [
-                'transactionId' => $transaction->transaction_id,
-                'clientId' => $transaction->client_id,
-                'service' => $transaction->service,
-                'amount' => (float) $transaction->amount,
-                'transactionFee' => (float) $transaction->transaction_fee,
-                'totalPaid' => (float) $transaction->total_paid,
-                'status' => $transaction->status,
-                'paymentDate' => $transaction->payment_date?->toIso8601String(),
-                'testData' => true,
-            ])->all();
-            $breakdowns = $feeBreakdown->forPayments($payments);
-            $previousUrl = $page > 1 ? route('client.transactions', array_merge($filters, ['page' => $page - 1])) : null;
-            $nextUrl = $page < $lastPage ? route('client.transactions', array_merge($filters, ['page' => $page + 1])) : null;
-
-            return view('client.transactions', compact('payments', 'breakdowns', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl'));
-        }
-
         try {
             $gatewayFilters = $filters;
-            unset($gatewayFilters['source']);
             $result = $gateway->payments($gatewayFilters);
             $payments = is_array($result['payments'] ?? null) ? $result['payments'] : [];
             $totalRecords = max(0, (int) ($result['totalRecords'] ?? count($payments)));

@@ -17,7 +17,7 @@ class ClientInvoiceReviewController extends Controller
             'status' => ['nullable', 'in:all,submitted,paid,unpaid'],
             'search' => ['nullable', 'string', 'max:120'],
         ]);
-        $status = $filters['status'] ?? 'submitted';
+        $status = $filters['status'] ?? 'all';
         $search = trim((string) ($filters['search'] ?? ''));
         $invoices = ClientSubmittedInvoice::query()
             ->when($status !== 'all', fn ($query) => $query->where('status', $status))
