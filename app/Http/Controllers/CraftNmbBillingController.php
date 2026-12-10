@@ -183,9 +183,9 @@ class CraftNmbBillingController extends Controller
         }
 
         $successfulTransactions = count($transactionRows);
-        $subtotal = round(array_sum(array_column($services, 'craftShare')), 2);
+        $subtotal = round(array_sum(array_column($services, 'craftSettlement')), 2);
         if ($successfulTransactions < 1 || $subtotal <= 0) {
-            return back()->withInput()->withErrors(['invoice' => 'No successful transactions with a positive Craft share were found for this period.']);
+            return back()->withInput()->withErrors(['invoice' => 'No successful transactions with a positive Craft settlement were found for this period.']);
         }
         $taxRate = (float) ($data['taxRate'] ?? 0);
         $taxAmount = round($subtotal * $taxRate / 100, 2);
@@ -198,6 +198,7 @@ class CraftNmbBillingController extends Controller
             'services' => $services,
             'transactionRows' => $transactionRows,
             'subtotal' => $subtotal,
+            'invoiceAmountBasis' => 'craftSettlement',
             'taxRate' => $taxRate,
             'taxAmount' => $taxAmount,
             'taxStatus' => $taxRate > 0 ? 'APPLIED' : 'NOT APPLIED',

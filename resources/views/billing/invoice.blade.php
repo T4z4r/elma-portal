@@ -17,6 +17,11 @@
     <a class="btn btn-outline-secondary" href="{{ ($clientViewer ?? false) ? route('client.billing',['period'=>$invoice->period]) : route('billing.index',['clientId'=>$invoice->client_id,'period'=>$invoice->period,'step'=>2]) }}"><i class="bi bi-arrow-left me-1"></i>Back to billing</a>
     <div class="d-flex flex-wrap gap-2">
         <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print / Save PDF</button>
+        @if(!($clientViewer??false) && !($shared??false))
+            <a class="btn btn-outline-secondary" href="{{ route('invoice-register.edit',['client',$invoice->id]) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+            <a class="btn btn-outline-success" href="{{ route('invoice-register.download',['client',$invoice->id]) }}"><i class="bi bi-download me-1"></i>Download PDF</a>
+            <form method="POST" action="{{ route('invoice-register.destroy',['client',$invoice->id]) }}" data-confirm="Delete invoice {{ $invoice->invoice_number }}? This cannot be undone.">@csrf @method('DELETE')<button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button></form>
+        @endif
         @if(!($shared??false) && !($clientViewer??false))
             <form method="POST" action="{{ route('billing.invoices.share',$invoice) }}" class="d-flex gap-2">@csrf<select class="form-select" name="expires_in" aria-label="Share link expiry"><option value="7">7 days</option><option value="1">1 day</option><option value="30">30 days</option></select><button class="btn btn-outline-primary"><i class="bi bi-share me-1"></i>Create share link</button></form>
         @endif

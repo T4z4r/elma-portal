@@ -3,6 +3,7 @@
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingInvoiceController;
 use App\Http\Controllers\CraftNmbBillingController;
+use App\Http\Controllers\InvoiceManagementController;
 use App\Http\Controllers\InvoiceBrandingController;
 use App\Http\Controllers\SystemSettingsController;
 use App\Http\Controllers\ChargeController;
@@ -58,6 +59,13 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::middleware('can:billing.view')->prefix('invoice-register')->name('invoice-register.')->group(function () {
+        Route::get('/', [InvoiceManagementController::class, 'index'])->name('index');
+        Route::get('/{type}/{invoice}/download', [InvoiceManagementController::class, 'download'])->whereIn('type', ['client', 'craft-nmb'])->whereNumber('invoice')->name('download');
+        Route::get('/{type}/{invoice}/edit', [InvoiceManagementController::class, 'edit'])->whereIn('type', ['client', 'craft-nmb'])->whereNumber('invoice')->name('edit');
+        Route::put('/{type}/{invoice}', [InvoiceManagementController::class, 'update'])->whereIn('type', ['client', 'craft-nmb'])->whereNumber('invoice')->name('update');
+        Route::delete('/{type}/{invoice}', [InvoiceManagementController::class, 'destroy'])->whereIn('type', ['client', 'craft-nmb'])->whereNumber('invoice')->name('destroy');
+    });
     Route::middleware('can:billing.view')->prefix('craft-to-nmb')->name('craft-nmb.')->group(function () {
         Route::get('/', [CraftNmbBillingController::class, 'index'])->name('index');
         Route::get('/invoices/create', [CraftNmbBillingController::class, 'create'])->name('invoices.create');
