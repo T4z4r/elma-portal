@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\TestTransaction;
 use App\Models\BillingInvoice;
 use App\Services\GatewayApiService;
+use App\Services\ReferenceFeeBreakdownService;
 use App\Support\PaymentStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -124,21 +126,101 @@ class ClientPortalController extends Controller
         return view('client.transactions', compact('payments', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl'));
     }
 
-    public function billing(Request $request, GatewayApiService $gateway)
+    public function billing(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
     {
-        $data = $request->validate(['period' => ['nullable', 'date_format:Y-m']]);
+        $data = $request->validate([
+            'period' => ['nullable', 'date_format:Y-m'],
+            'transactionPage' => ['nullable', 'integer', 'min:1'],
+        ]);
         $period = $data['period'] ?? now()->format('Y-m');
-        $invoice = BillingInvoice::query()->where('client_id', $request->user('client')->client_id)->where('period', $period)->first();
+        $clientId = (string) $request->user('client')->client_id;
+        $invoice = BillingInvoice::query()->where('client_id', $clientId)->where('period', $period)->first();
         $statement = null;
         $error = null;
+        $transactions = [];
+        $breakdowns = [];
+        $successfulTransactionTotal = 0;
+        $billableTransactionCount = 0;
+        $transactionsError = null;
+        $previousTransactionsUrl = $nextTransactionsUrl = null;
+        $page = max(1, (int) ($data['transactionPage'] ?? 1));
+        $lastPage = 1;
+        $start = CarbonImmutable::createFromFormat('!Y-m', $period)->startOfMonth();
+        $end = $start->endOfMonth()->min(CarbonImmutable::now());
 
         try {
-            $statement = $gateway->billingForClient($request->user('client')->client_id, $period);
+            $statement = $gateway->billingForClient($clientId, $period);
         } catch (Throwable $exception) {
             report($exception);
             $error = 'Your billing statement could not be loaded. Please try again later or contact your client administrator.';
         }
 
-        return view('client.billing', compact('statement', 'period', 'error', 'invoice'));
+        try {
+            $filters = [
+                'clientId' => $clientId,
+                'service' => 'ALL',
+                'status' => 'SUCCESS',
+                'fromDate' => $start->toDateString(),
+                'toDate' => $end->toDateString(),
+                'pageSize' => 25,
+            ];
+            $result = $gateway->payments($filters + ['page' => $page]);
+            $successfulTransactionTotal = max(0, (int) ($result['totalRecords'] ?? count($result['payments'] ?? [])));
+            $lastPage = max(1, (int) ceil($successfulTransactionTotal / 25));
+            if ($page > $lastPage) {
+                $page = $lastPage;
+                $result = $gateway->payments($filters + ['page' => $page]);
+            }
+            $payments = is_array($result['payments'] ?? null) ? $result['payments'] : [];
+            $transactions = array_values(array_filter($payments, fn (array $payment): bool => (float) ($payment['transactionFee'] ?? 0) > 0));
+            $billableTransactionCount = count($transactions);
+            $breakdowns = $feeBreakdown->forPayments($transactions);
+            $baseQuery = ['period' => $period];
+            $previousTransactionsUrl = $page > 1 ? route('client.billing', $baseQuery + ['transactionPage' => $page - 1]).'#billable-transactions' : null;
+            $nextTransactionsUrl = $page < $lastPage ? route('client.billing', $baseQuery + ['transactionPage' => $page + 1]).'#billable-transactions' : null;
+        } catch (Throwable $exception) {
+            report($exception);
+            $transactionsError = 'Billable transactions could not be loaded for this period.';
+        }
+
+        $statementDistribution = is_array($statement['distribution'] ?? null) ? $statement['distribution'] : [];
+        $craftFeeReceived = $this->numericValue($statement, ['craftShare', 'craft_share', 'craftFeeReceived', 'craft_fee_received', 'craftReceived'])
+            ?? $this->numericValue($statementDistribution, ['craftShare', 'craft_share', 'craftSiliconShare', 'craft_silicon_share', 'craft']);
+        if ($craftFeeReceived === null) {
+            $craftSettlement = $this->numericValue($statement, ['craftSettlement', 'craft_settlement'])
+                ?? $this->numericValue($statementDistribution, ['craftSettlement', 'craft_settlement']);
+            $clientShare = $this->numericValue($statement, ['clientShare', 'client_share', 'clientCommission', 'client_commission'])
+                ?? $this->numericValue($statementDistribution, ['clientShare', 'client_share']);
+            if ($craftSettlement !== null && $clientShare !== null) $craftFeeReceived = max(0, $craftSettlement - $clientShare);
+        }
+        $clientFeeReceived = $this->numericValue($statement, ['clientCommission', 'client_commission', 'clientShare', 'client_share', 'clientFeeReceived', 'client_fee_received'])
+            ?? $this->numericValue($statementDistribution, ['clientShare', 'client_share']);
+        $billingBreakdown = [
+            'successfulTransactions' => $statement['successfulTransactions'] ?? null,
+            'transactionCharges' => $statement['totalTransactionFees'] ?? null,
+            'craftFeeReceived' => $craftFeeReceived,
+            'clientFeeReceived' => $clientFeeReceived,
+            'adjustments' => $statement['adjustments'] ?? null,
+            'taxAmount' => $statement['taxAmount'] ?? null,
+            'netPayable' => $statement['netPayable'] ?? null,
+            'taxStatus' => $statement['taxStatus'] ?? null,
+            'billingStatus' => $statement['billingStatus'] ?? null,
+            'paymentStatus' => $statement['paymentStatus'] ?? null,
+        ];
+
+        return view('client.billing', compact(
+            'statement', 'billingBreakdown', 'period', 'error', 'invoice', 'transactions',
+            'breakdowns', 'successfulTransactionTotal', 'billableTransactionCount', 'transactionsError',
+            'previousTransactionsUrl', 'nextTransactionsUrl', 'page', 'lastPage'
+        ));
+    }
+
+    private function numericValue(array|null $data, array $keys): ?float
+    {
+        if (!is_array($data)) return null;
+        foreach ($keys as $key) {
+            if (isset($data[$key]) && is_numeric($data[$key])) return (float) $data[$key];
+        }
+        return null;
     }
 }
