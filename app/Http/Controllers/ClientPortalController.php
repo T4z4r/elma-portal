@@ -57,7 +57,7 @@ class ClientPortalController extends Controller
         return view('client.dashboard', compact('payments', 'summary', 'error', 'period', 'statement', 'billingError', 'from', 'to'));
     }
 
-    public function transactions(Request $request, GatewayApiService $gateway)
+    public function transactions(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
     {
         $filters = $request->validate([
             'service' => ['nullable', 'in:ALL,GEPG,LUKU'],
@@ -95,10 +95,11 @@ class ClientPortalController extends Controller
                 'paymentDate' => $transaction->payment_date?->toIso8601String(),
                 'testData' => true,
             ])->all();
+            $breakdowns = $feeBreakdown->forPayments($payments);
             $previousUrl = $page > 1 ? route('client.transactions', array_merge($filters, ['page' => $page - 1])) : null;
             $nextUrl = $page < $lastPage ? route('client.transactions', array_merge($filters, ['page' => $page + 1])) : null;
 
-            return view('client.transactions', compact('payments', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl'));
+            return view('client.transactions', compact('payments', 'breakdowns', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl'));
         }
 
         try {
@@ -122,7 +123,8 @@ class ClientPortalController extends Controller
             $error = 'Your transactions could not be loaded. Please try again later or contact your client administrator.';
         }
 
-        return view('client.transactions', compact('payments', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl'));
+        $breakdowns = $feeBreakdown->forPayments($payments);
+        return view('client.transactions', compact('payments', 'breakdowns', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl'));
     }
 
     public function billing(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
