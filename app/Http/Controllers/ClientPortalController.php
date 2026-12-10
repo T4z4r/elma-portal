@@ -44,17 +44,7 @@ class ClientPortalController extends Controller
             'fees' => (float) $successful->sum(fn ($payment) => (float) ($payment['transactionFee'] ?? 0)),
         ];
 
-        $period = now()->format('Y-m');
-        $statement = null;
-        $billingError = null;
-        try {
-            $statement = $gateway->billingForClient($clientId, $period);
-        } catch (Throwable $exception) {
-            report($exception);
-            $billingError = 'Your current billing summary is temporarily unavailable.';
-        }
-
-        return view('client.dashboard', compact('payments', 'summary', 'error', 'period', 'statement', 'billingError', 'from', 'to'));
+        return view('client.dashboard', compact('payments', 'summary', 'error', 'from', 'to'));
     }
 
     public function transactions(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)

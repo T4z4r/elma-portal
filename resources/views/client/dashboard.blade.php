@@ -15,7 +15,7 @@
 </div>
 
 <div class="row g-3">
-    <div class="col-xl-8">
+    <div class="col-12">
         @if($error)<div class="alert alert-warning">{{ $error }}</div>@endif
         <section class="panel p-3 h-100">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-3"><div><h2 class="section-title mb-1">Recent transactions</h2><div class="small-muted">Latest activity for your client account</div></div><a class="btn btn-sm btn-outline-secondary" href="{{ route('client.transactions') }}">All transactions</a></div>
@@ -24,19 +24,6 @@
                     <tr><td class="small-muted">{{ !empty($payment['paymentDate'])?\Illuminate\Support\Carbon::parse($payment['paymentDate'])->format('d M Y H:i'):'—' }}</td><td class="font-monospace">{{ \App\Support\TransactionReference::display($payment['transactionId']??null,(string)($payment['service']??'')) }}</td><td><span class="badge {{ ($payment['service']??'')==='GEPG'?'text-bg-primary':'text-bg-info' }}">{{ $payment['service']??'—' }}</span></td><td class="text-end">TZS {{ number_format((float)($payment['amount']??0),2) }}</td><td>{{ \App\Support\PaymentStatus::label($payment['status']??'') }}</td></tr>
                 @empty<tr><td colspan="5" class="text-center text-secondary py-4">No transactions were returned for this month.</td></tr>@endforelse
             </tbody></table></div>
-        </section>
-    </div>
-    <div class="col-xl-4">
-        <section class="panel p-3 h-100">
-            <div class="d-flex justify-content-between align-items-start gap-2 mb-3"><div><h2 class="section-title mb-1">Current billing</h2><div class="small-muted">{{ \Illuminate\Support\Carbon::createFromFormat('Y-m',$period)->format('F Y') }}</div></div><a class="btn btn-sm btn-outline-secondary" href="{{ route('client.billing') }}">Statements</a></div>
-            @if($billingError)<div class="alert alert-warning small mb-0">{{ $billingError }}</div>
-            @elseif(is_array($statement))
-                <div class="d-flex justify-content-between py-2 border-bottom"><span class="small-muted">Successful transactions</span><strong>{{ isset($statement['successfulTransactions'])?number_format((int)$statement['successfulTransactions']):'—' }}</strong></div>
-                <div class="d-flex justify-content-between py-2 border-bottom"><span class="small-muted">Transaction charges</span><strong>{{ isset($statement['totalTransactionFees'])?'TZS '.number_format((float)$statement['totalTransactionFees'],2):'—' }}</strong></div>
-                <div class="d-flex justify-content-between py-2 border-bottom"><span class="small-muted">Client commission</span><strong>{{ isset($statement['clientCommission'])?'TZS '.number_format((float)$statement['clientCommission'],2):'—' }}</strong></div>
-                <div class="d-flex justify-content-between py-2"><span class="small-muted">Net payable</span><strong class="text-success">{{ isset($statement['netPayable'])?'TZS '.number_format((float)$statement['netPayable'],2):'—' }}</strong></div>
-                <div class="mt-3"><span class="badge text-bg-light border">{{ $statement['billingStatus']??'Statement available' }}</span></div>
-            @else<div class="text-center text-secondary py-4">No current month statement is available.</div>@endif
         </section>
     </div>
 </div>
