@@ -6,23 +6,19 @@
 
 @if($error)<div class="alert alert-warning">{{ $error }}</div>@endif
 @if(is_array($statement))
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3"><div><h2 class="h5 fw-bold mb-1">{{ \Illuminate\Support\Carbon::createFromFormat('Y-m',$period)->format('F Y') }}</h2><div class="small-muted">Statement status: {{ $billingBreakdown['billingStatus']??'Unavailable' }}</div></div><span class="badge text-bg-light border">Payment status: {{ $billingBreakdown['paymentStatus']??'Unavailable' }}</span></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3"><h2 class="h5 fw-bold mb-1">{{ \Illuminate\Support\Carbon::createFromFormat('Y-m',$period)->format('F Y') }}</h2></div>
     <section class="panel p-3 mb-3"><div class="section-title mb-2">Statement breakdown</div><div class="table-responsive"><table class="table table-sm mb-0"><tbody>
         @foreach([
             'successfulTransactions'=>'Successful transactions',
             'transactionCharges'=>'Transaction charges',
-            'craftSettlement'=>'Craft settlement',
-            'craftFeeReceived'=>'Craft Silicon share',
-            'clientFeeReceived'=>'Client commission',
-            'adjustments'=>'Adjustments',
+            'craftFeeReceived'=>'Craft Silicon Revenue Share',
+            'clientFeeReceived'=>auth('client')->user()->name.' Revenue Share',
             'taxAmount'=>'Tax amount',
             'netPayable'=>'Net payable',
             'taxStatus'=>'Tax status',
-            'billingStatus'=>'Billing status',
-            'paymentStatus'=>'Payment status',
         ] as $key=>$label)
             @php($value=$billingBreakdown[$key]??null)
-            <tr><th class="text-muted fw-normal">{{ $label }}</th><td class="text-end fw-semibold">@if(is_null($value))—@elseif($key==='successfulTransactions'){{ number_format((int)$value) }}@elseif(in_array($key,['taxStatus','billingStatus','paymentStatus'],true)){{ $value }}@else<span class="text-nowrap">TZS {{ number_format((float)$value,2) }}</span>@endif</td></tr>
+            <tr><th class="text-muted fw-normal">{{ $label }}</th><td class="text-end fw-semibold">@if(is_null($value))—@elseif($key==='successfulTransactions'){{ number_format((int)$value) }}@elseif($key==='taxStatus'){{ $value }}@else<span class="text-nowrap">TZS {{ number_format((float)$value,2) }}</span>@endif</td></tr>
         @endforeach
     </tbody></table></div><div class="small-muted mt-2">Billing totals are from your gateway statement.</div></section>
 
