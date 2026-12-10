@@ -40,12 +40,12 @@ class InvoicePdfService
             $lines[] = 'TOTAL DUE (TZS): '.number_format((float) ($statement['netPayable'] ?? 0), 2);
             $lines[] = '';
             $lines[] = 'TRANSACTION SCHEDULE';
-            $lines[] = 'Date | Reference | Client | Service | Amount | NMB | Craft settlement | Client share (TZS)';
+            $lines[] = 'Date | Reference | Client | Service | Amount | NMB share | Craft settlement (TZS)';
             foreach (($statement['transactionRows'] ?? []) as $row) {
                 $date = !empty($row['paymentDate']) ? date('d M Y', strtotime($row['paymentDate'])) : 'Date n/a';
                 $reference = TransactionReference::display($row['transactionId'] ?? null, (string) ($row['service'] ?? ''));
                 $client = (string) ($row['clientId'] ?? '');
-                $lines[] = $date.' | '.$reference.' | '.$client.' | '.($row['service'] ?? '').' | '.number_format((float) ($row['amount'] ?? 0), 2).' | '.number_format((float) ($row['nmbShare'] ?? 0), 2).' | '.number_format((float) ($row['craftSettlement'] ?? 0), 2).' | '.number_format((float) ($row['clientShare'] ?? 0), 2);
+                $lines[] = $date.' | '.$reference.' | '.$client.' | '.($row['service'] ?? '').' | '.number_format((float) ($row['amount'] ?? 0), 2).' | '.number_format((float) ($row['nmbShare'] ?? 0), 2).' | '.number_format((float) ($row['craftSettlement'] ?? 0), 2);
             }
         } else {
             $billedTo = $statement['billedTo'] ?? [];
