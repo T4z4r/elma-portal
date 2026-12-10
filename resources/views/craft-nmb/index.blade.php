@@ -19,9 +19,9 @@
 </section>
 
 @if($error)<div class="alert alert-warning">{{ $error }}</div>@endif
-<ul class="nav nav-tabs mb-3" id="nmbSections" role="tablist">
-    <li class="nav-item" role="presentation"><button class="nav-link active" id="nmb-transactions-tab" data-bs-toggle="tab" data-bs-target="#nmb-transactions-pane" type="button" role="tab" aria-controls="nmb-transactions-pane" aria-selected="true"><i class="bi bi-arrow-left-right me-1"></i>Transactions</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="nmb-invoices-tab" data-bs-toggle="tab" data-bs-target="#nmb-invoices-pane" type="button" role="tab" aria-controls="nmb-invoices-pane" aria-selected="false"><i class="bi bi-receipt me-1"></i>Invoices <span class="badge text-bg-light border ms-1">{{ number_format($invoices->total()) }}</span></button></li>
+<ul class="nav portal-tabs nmb-portal-tabs" id="nmbSections" role="tablist" aria-label="NMB billing sections">
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="nmb-transactions-tab" data-bs-toggle="tab" data-bs-target="#nmb-transactions-pane" type="button" role="tab" aria-controls="nmb-transactions-pane" aria-selected="true"><span class="tab-icon"><i class="bi bi-arrow-left-right"></i></span><span>Transactions</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="nmb-invoices-tab" data-bs-toggle="tab" data-bs-target="#nmb-invoices-pane" type="button" role="tab" aria-controls="nmb-invoices-pane" aria-selected="false"><span class="tab-icon"><i class="bi bi-receipt"></i></span><span>Invoices</span><span class="badge text-bg-light border ms-1">{{ number_format($invoices->total()) }}</span></button></li>
 </ul>
 <div class="tab-content" id="nmbSectionsContent">
 <div class="tab-pane fade show active" id="nmb-transactions-pane" role="tabpanel" aria-labelledby="nmb-transactions-tab" tabindex="0">
@@ -76,4 +76,15 @@
     apply(false);
 })();
 </script>
+@endpush
+@push('styles')
+<style>
+    .nmb-portal-tabs{display:flex;gap:7px;flex-wrap:wrap;border:0;margin-bottom:18px}
+    .nmb-portal-tabs .nav-item{margin:0}
+    .nmb-portal-tabs .nav-link{display:flex;align-items:center;gap:9px;padding:10px 16px;border:1px solid #d6d9dc;border-radius:5px;background:#f4f5f6;color:#545c63;font-size:.83rem;font-weight:650}
+    .nmb-portal-tabs .nav-link:hover{background:#fff;border-color:#efb35f;color:#333}
+    .nmb-portal-tabs .nav-link.active{background:#fff7eb;border-color:#f0a137;color:#74480b;box-shadow:inset 0 -3px 0 #f0a137}
+    .nmb-portal-tabs .tab-icon{width:27px;height:27px;display:grid;place-items:center;background:#fff;border:1px solid #e5e7e9;border-radius:4px;color:#70777c}
+    .nmb-portal-tabs .nav-link.active .tab-icon{background:#f0a137;border-color:#f0a137;color:#fff}
+</style>
 @endpush
