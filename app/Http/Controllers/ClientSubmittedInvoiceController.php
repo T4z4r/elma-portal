@@ -14,13 +14,27 @@ class ClientSubmittedInvoiceController extends Controller
     public function index(Request $request)
     {
         $clientUser = $request->user('client');
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', 'in:all,submitted,paid,unpaid'],
+            'fromDate' => ['nullable', 'date_format:Y-m-d'],
+            'toDate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:fromDate'],
+        ]);
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = $filters['status'] ?? 'all';
         $invoices = ClientSubmittedInvoice::query()
             ->where('client_id', $clientUser->client_id)
+            ->when($status !== 'all', fn ($query) => $query->where('status', $status))
+            ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
+                ->where('invoice_number', 'like', '%'.$search.'%')
+                ->orWhere('supplier_name', 'like', '%'.$search.'%')))
+            ->when(!empty($filters['fromDate']), fn ($query) => $query->whereDate('issued_at', '>=', $filters['fromDate']))
+            ->when(!empty($filters['toDate']), fn ($query) => $query->whereDate('issued_at', '<=', $filters['toDate']))
             ->latest('created_at')
             ->paginate(15)
             ->withQueryString();
 
-        return view('client.submitted-invoices.index', compact('invoices'));
+        return view('client.submitted-invoices.index', compact('invoices', 'filters', 'search', 'status'));
     }
 
     public function store(Request $request)

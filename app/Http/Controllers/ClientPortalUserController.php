@@ -14,9 +14,21 @@ class ClientPortalUserController extends Controller
     public function index(Request $request)
     {
         $this->requireClientAdmin($request);
-        $users = ClientUser::query()->where('client_id', $request->user('client')->client_id)->orderBy('name')->paginate(20)->withQueryString();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', 'in:all,active,inactive'],
+        ]);
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = $filters['status'] ?? 'all';
+        $users = ClientUser::query()->where('client_id', $request->user('client')->client_id)
+            ->when($status !== 'all', fn ($query) => $query->where('is_active', $status === 'active'))
+            ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
+                ->where('name', 'like', '%'.$search.'%')
+                ->orWhere('email', 'like', '%'.$search.'%')
+                ->orWhere('title', 'like', '%'.$search.'%')))
+            ->orderBy('name')->paginate(20)->withQueryString();
 
-        return view('client.users', compact('users'));
+        return view('client.users', compact('users', 'search', 'status'));
     }
 
     public function store(Request $request)
