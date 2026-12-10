@@ -195,9 +195,15 @@ class ClientPortalController extends Controller
         }
         $clientFeeReceived = $this->numericValue($statement, ['clientCommission', 'client_commission', 'clientShare', 'client_share', 'clientFeeReceived', 'client_fee_received'])
             ?? $this->numericValue($statementDistribution, ['clientShare', 'client_share']);
+        $craftSettlement = $this->numericValue($statement, ['craftSettlement', 'craft_settlement'])
+            ?? $this->numericValue($statementDistribution, ['craftSettlement', 'craft_settlement']);
+        if ($craftSettlement === null && $craftFeeReceived !== null && $clientFeeReceived !== null) {
+            $craftSettlement = $craftFeeReceived + $clientFeeReceived;
+        }
         $billingBreakdown = [
             'successfulTransactions' => $statement['successfulTransactions'] ?? null,
             'transactionCharges' => $statement['totalTransactionFees'] ?? null,
+            'craftSettlement' => $craftSettlement,
             'craftFeeReceived' => $craftFeeReceived,
             'clientFeeReceived' => $clientFeeReceived,
             'adjustments' => $statement['adjustments'] ?? null,
