@@ -25,7 +25,7 @@ class TransactionReference
                 ->first();
 
             $next = (int) $sequence->current_number + 1;
-            if ($next > 999999999999) {
+            if ($next > 99999999999) {
                 throw new \OverflowException('The transaction reference sequence is exhausted.');
             }
 
@@ -37,16 +37,16 @@ class TransactionReference
             return $next;
         });
 
-        return $prefix.str_pad((string) $number, 12, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) $number, 11, '0', STR_PAD_LEFT);
     }
 
     public static function format(string $service, int $number): string
     {
-        if ($number < 0 || $number > 999999999999) {
-            throw new \InvalidArgumentException('Transaction reference number must fit in 12 digits.');
+        if ($number < 0 || $number > 99999999999) {
+            throw new \InvalidArgumentException('Transaction reference number must fit in 11 digits.');
         }
 
-        return self::prefix(strtoupper($service)).str_pad((string) $number, 12, '0', STR_PAD_LEFT);
+        return self::prefix(strtoupper($service)).str_pad((string) $number, 11, '0', STR_PAD_LEFT);
     }
 
     public static function display(mixed $reference, string $service): string
@@ -71,9 +71,9 @@ class TransactionReference
         $suffix = preg_replace('/\D/', '', $source);
         if ($suffix === '') {
             $hash = substr(hash('sha256', $reference), 0, 10);
-            $suffix = (string) (hexdec($hash) % 1000000000000);
+            $suffix = (string) (hexdec($hash) % 100000000000);
         }
-        $suffix = str_pad(substr($suffix, -12), 12, '0', STR_PAD_LEFT);
+        $suffix = str_pad(substr($suffix, -11), 11, '0', STR_PAD_LEFT);
 
         return self::prefix($service).$suffix;
     }

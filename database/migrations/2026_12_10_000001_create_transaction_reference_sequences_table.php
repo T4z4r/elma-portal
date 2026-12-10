@@ -48,7 +48,7 @@ return new class extends Migration
 
         $digits = preg_replace('/\D/', '', $reference);
         if ($digits === '') return;
-        $maximums[$service] = max($maximums[$service], (int) substr($digits, -12));
+        $maximums[$service] = max($maximums[$service], (int) substr($digits, -11));
     }
 
     public function down(): void

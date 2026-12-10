@@ -80,13 +80,15 @@ class TestDataSeeder extends Seeder
         TestTransaction::query()->whereIn('transaction_id', [
             'TEST-TXN-GE-001', 'TEST-TXN-GE-002', 'TEST-TXN-GE-003',
             'TEST-TXN-LU-001', 'TEST-TXN-LU-002',
+            'CSGE000000000001', 'CSGE000000000002', 'CSGE000000000003',
+            'CSLU000000000001', 'CSLU000000000002',
         ])->delete();
         foreach ([
-            ['CSGE000000000001', 'GEPG', 25000, 200, 'SUCCESS', now()->subDays(2)],
-            ['CSLU000000000001', 'LUKU', 2000, 40, 'SUCCESS', now()->subDays(1)],
-            ['CSGE000000000002', 'GEPG', 15000, 0, 'PENDING', now()->subHours(8)],
-            ['CSLU000000000002', 'LUKU', 5000, 100, 'FAILED', now()->subHours(4)],
-            ['CSGE000000000003', 'GEPG', 50000, 400, 'ACCEPTED', now()->subHour()],
+            ['CSGE00000000001', 'GEPG', 25000, 200, 'SUCCESS', now()->subDays(2)],
+            ['CSLU00000000001', 'LUKU', 2000, 40, 'SUCCESS', now()->subDays(1)],
+            ['CSGE00000000002', 'GEPG', 15000, 0, 'PENDING', now()->subHours(8)],
+            ['CSLU00000000002', 'LUKU', 5000, 100, 'FAILED', now()->subHours(4)],
+            ['CSGE00000000003', 'GEPG', 50000, 400, 'ACCEPTED', now()->subHour()],
         ] as [$transactionId, $service, $amount, $fee, $status, $paymentDate]) {
             TestTransaction::query()->updateOrCreate(
                 ['transaction_id' => $transactionId],
@@ -150,13 +152,13 @@ class TestDataSeeder extends Seeder
             [
                 'user_id' => $user->id,
                 'operation' => 'gepg.pay.single',
-                'unique_id' => 'CSGE000000000004',
+                'unique_id' => 'CSGE00000000004',
                 'http_status' => 200,
                 'correlation_id' => 'TEST-CORRELATION-001',
                 'success' => true,
                 'request_payload' => [
                     'CustomerID' => self::TEST_CLIENT,
-                    'UniqueID' => 'CSGE000000000004',
+                    'UniqueID' => 'CSGE00000000004',
                     'PaymentDetails' => ['AccountID' => 'TEST-CONTROL-001', 'Amount' => '25000.00'],
                 ],
                 'response_payload' => ['message' => 'Seeded sample response; no gateway request was sent.', 'testData' => true],
@@ -171,7 +173,7 @@ class TestDataSeeder extends Seeder
                 'amount' => '25000.00',
                 'debitAccount' => 'TEST-ACCOUNT-001',
                 'channel' => 'TEST',
-                'uniqueId' => 'CSGE000000000004',
+                'uniqueId' => 'CSGE00000000004',
                 'description' => 'Seeded test payment',
                 'bankCode' => 'TEST',
                 'mobileNumber' => '255700000001',
