@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\TestTransaction;
-use App\Models\BillingInvoice;
 use App\Services\GatewayApiService;
 use App\Services\ReferenceFeeBreakdownService;
 use App\Support\PaymentStatus;
@@ -134,7 +133,6 @@ class ClientPortalController extends Controller
         ]);
         $period = $data['period'] ?? now()->format('Y-m');
         $clientId = (string) $request->user('client')->client_id;
-        $invoice = BillingInvoice::query()->where('client_id', $clientId)->where('period', $period)->first();
         $statement = null;
         $error = null;
         $transactions = [];
@@ -215,7 +213,7 @@ class ClientPortalController extends Controller
         ];
 
         return view('client.billing', compact(
-            'statement', 'billingBreakdown', 'period', 'error', 'invoice', 'transactions',
+            'statement', 'billingBreakdown', 'period', 'error', 'transactions',
             'breakdowns', 'successfulTransactionTotal', 'billableTransactionCount', 'transactionsError',
             'previousTransactionsUrl', 'nextTransactionsUrl', 'page', 'lastPage'
         ));
