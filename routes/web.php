@@ -24,6 +24,8 @@ use App\Http\Controllers\ClientPortalController;
 use App\Http\Controllers\ClientChargeController;
 use App\Http\Controllers\ClientPortalPasswordController;
 use App\Http\Controllers\ClientPortalUserController;
+use App\Http\Controllers\ClientSubmittedInvoiceController;
+use App\Http\Controllers\ClientInvoiceReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -39,8 +41,9 @@ Route::middleware(['auth:client', 'client.portal'])->prefix('client')->name('cli
     Route::post('/password/change', [ClientPortalPasswordController::class, 'update'])->name('password.update');
     Route::get('/transactions', [ClientPortalController::class, 'transactions'])->name('transactions');
     Route::get('/billing', [ClientPortalController::class, 'billing'])->name('billing');
-    Route::post('/billing/invoices', [BillingInvoiceController::class, 'generateForClient'])->name('invoices.generate');
-    Route::get('/billing/invoices/{invoice}', [BillingInvoiceController::class, 'showForClient'])->name('invoices.show');
+    Route::get('/invoices', [ClientSubmittedInvoiceController::class, 'index'])->name('submitted-invoices.index');
+    Route::post('/invoices', [ClientSubmittedInvoiceController::class, 'store'])->name('submitted-invoices.store');
+    Route::get('/invoices/{invoice}/attachment', [ClientSubmittedInvoiceController::class, 'attachmentForClient'])->name('submitted-invoices.attachment');
     Route::get('/charges', [ClientChargeController::class, 'calculator'])->name('charges.calculator');
     Route::get('/charges/reference-bands', [ClientChargeController::class, 'bands'])->name('charges.bands');
     Route::get('/users', [ClientPortalUserController::class, 'index'])->name('users.index');
@@ -65,6 +68,12 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
         Route::get('/{type}/{invoice}/edit', [InvoiceManagementController::class, 'edit'])->whereIn('type', ['client', 'craft-nmb'])->whereNumber('invoice')->name('edit');
         Route::put('/{type}/{invoice}', [InvoiceManagementController::class, 'update'])->whereIn('type', ['client', 'craft-nmb'])->whereNumber('invoice')->name('update');
         Route::delete('/{type}/{invoice}', [InvoiceManagementController::class, 'destroy'])->whereIn('type', ['client', 'craft-nmb'])->whereNumber('invoice')->name('destroy');
+    });
+    Route::middleware('can:billing.view')->prefix('client-invoices')->name('client-invoice-review.')->group(function () {
+        Route::get('/', [ClientInvoiceReviewController::class, 'index'])->name('index');
+        Route::get('/{invoice}', [ClientInvoiceReviewController::class, 'show'])->name('show');
+        Route::get('/{invoice}/attachment', [ClientSubmittedInvoiceController::class, 'attachmentForInternal'])->name('attachment');
+        Route::patch('/{invoice}/status', [ClientInvoiceReviewController::class, 'updateStatus'])->name('status');
     });
     Route::middleware('can:billing.view')->prefix('craft-to-nmb')->name('craft-nmb.')->group(function () {
         Route::get('/', [CraftNmbBillingController::class, 'index'])->name('index');

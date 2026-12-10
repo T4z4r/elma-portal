@@ -28,31 +28,10 @@ class BillingInvoiceController extends Controller
             'address' => $data['billedToAddress'] ?? null,
             'email' => $data['billedToEmail'] ?? null,
             'phone' => $data['billedToPhone'] ?? null,
-        ], $request->user()->id, false);
+        ], $request->user()->id);
     }
 
-    public function generateForClient(Request $request, GatewayApiService $gateway, AuditService $audit)
-    {
-        $data = $request->validate([
-            'period' => ['required', 'date_format:Y-m'],
-            'billedToAddress' => ['nullable', 'string', 'max:1000'],
-        ]);
-        $clientUser = $request->user('client');
-        $clientId = (string) $clientUser->client_id;
-        $existing = BillingInvoice::query()->where('client_id', $clientId)->where('period', $data['period'])->first();
-        if ($existing) {
-            return redirect()->route('client.invoices.show', $existing)->with('info', 'An invoice already exists for this billing period.');
-        }
-
-        return $this->createInvoice($request, $gateway, $audit, $clientId, $data['period'], [
-            'name' => $clientUser->name,
-            'address' => $data['billedToAddress'] ?? null,
-            'email' => $clientUser->email,
-            'phone' => $clientUser->phone,
-        ], null, true);
-    }
-
-    private function createInvoice(Request $request, GatewayApiService $gateway, AuditService $audit, string $clientId, string $period, array $billedToData, ?int $createdBy, bool $clientGenerated)
+    private function createInvoice(Request $request, GatewayApiService $gateway, AuditService $audit, string $clientId, string $period, array $billedToData, int $createdBy)
     {
 
         try {
@@ -105,25 +84,14 @@ class BillingInvoiceController extends Controller
             ],
         );
 
-        if (!$clientGenerated) {
-            $audit->record($request, 'billing.invoice.generate', true, 'billing_invoice', (string) $invoice->id, 'Generated invoice '.$invoice->invoice_number.'.');
-            return redirect()->route('billing.invoices.show', $invoice)->with('success', 'Invoice generated.');
-        }
-
-        return redirect()->route('client.invoices.show', $invoice)->with('success', 'Invoice generated.');
+        $audit->record($request, 'billing.invoice.generate', true, 'billing_invoice', (string) $invoice->id, 'Generated invoice '.$invoice->invoice_number.'.');
+        return redirect()->route('billing.invoices.show', $invoice)->with('success', 'Invoice generated.');
     }
 
     public function show(BillingInvoice $invoice)
     {
         $branding = InvoiceBrandingSetting::query()->first();
         return view('billing.invoice', compact('invoice', 'branding'));
-    }
-
-    public function showForClient(Request $request, BillingInvoice $invoice)
-    {
-        abort_unless((string) $invoice->client_id === (string) $request->user('client')->client_id, 404);
-        $branding = InvoiceBrandingSetting::query()->first();
-        return view('billing.invoice', compact('invoice', 'branding'))->with('clientViewer', true);
     }
 
     public function share(Request $request, BillingInvoice $invoice, AuditService $audit)
