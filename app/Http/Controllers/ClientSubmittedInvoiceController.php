@@ -127,6 +127,12 @@ class ClientSubmittedInvoiceController extends Controller
         return redirect()->route('client.submitted-invoices.index')->with('success', 'Invoice deleted.');
     }
 
+    public function show(Request $request, ClientSubmittedInvoice $invoice)
+    {
+        abort_unless((string) $invoice->client_id === (string) $request->user('client')->client_id, 404);
+        return view('client.submitted-invoices.show', compact('invoice'));
+    }
+
     public function attachmentForClient(Request $request, ClientSubmittedInvoice $invoice)
     {
         abort_unless((string) $invoice->client_id === (string) $request->user('client')->client_id, 404);
