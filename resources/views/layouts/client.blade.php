@@ -72,6 +72,28 @@
     </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    document.addEventListener('submit', async event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.dataset.confirm || form.dataset.confirming === 'true') return;
+        event.preventDefault();
+        const result = await Swal.fire({
+            title: form.dataset.confirmTitle || 'Are you sure?',
+            text: form.dataset.confirm,
+            icon: form.dataset.confirmIcon || 'warning',
+            showCancelButton: true,
+            confirmButtonText: form.dataset.confirmButton || 'Continue',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: form.dataset.confirmColor || '#dc3545',
+            reverseButtons: true,
+            focusCancel: true
+        });
+        if (!result.isConfirmed) return;
+        form.dataset.confirming = 'true';
+        form.requestSubmit(event.submitter instanceof HTMLButtonElement ? event.submitter : undefined);
+    });
+</script>
 @stack('scripts')
 </body>
 </html>
