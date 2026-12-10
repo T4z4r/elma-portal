@@ -33,7 +33,7 @@ class ClientSubmittedInvoiceController extends Controller
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'invoice_file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,doc,docx'],
+            'invoice_file' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,doc,docx'],
         ]);
 
         $file = $request->file('invoice_file');
@@ -62,6 +62,57 @@ class ClientSubmittedInvoiceController extends Controller
         return redirect()->route('client.submitted-invoices.index')->with('success', 'Invoice submitted to Craft for payment review.');
     }
 
+    public function update(Request $request, ClientSubmittedInvoice $invoice)
+    {
+        $clientUser = $request->user('client');
+        $this->ensureClientCanManage($invoice, $clientUser->client_id);
+        $data = $request->validate([
+            'invoice_number' => ['required', 'string', 'max:100', Rule::unique('client_submitted_invoices', 'invoice_number')->where('client_id', $clientUser->client_id)->ignore($invoice->id)],
+            'issued_at' => ['required', 'date', 'before_or_equal:today'],
+            'due_at' => ['nullable', 'date', 'after_or_equal:issued_at'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'invoice_file' => ['nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,doc,docx'],
+        ]);
+
+        $oldPath = $invoice->attachment_path;
+        $file = $request->file('invoice_file');
+        $newPath = $file?->store('client-invoices/'.hash('sha256', (string) $clientUser->client_id), 'local');
+        if ($file && !$newPath) {
+            throw ValidationException::withMessages(['invoice_file' => 'The invoice file could not be saved. Please try again.']);
+        }
+
+        $invoice->forceFill([
+            'invoice_number' => trim($data['invoice_number']),
+            'supplier_name' => trim((string) $clientUser->name),
+            'issued_at' => $data['issued_at'],
+            'due_at' => $data['due_at'] ?? null,
+            'amount' => $data['amount'],
+            'currency' => strtoupper($data['currency']),
+            'description' => trim((string) ($data['description'] ?? '')) ?: null,
+            ...($file ? [
+                'attachment_path' => $newPath,
+                'attachment_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
+                'attachment_mime' => $file->getMimeType() ?: 'application/octet-stream',
+            ] : []),
+        ])->save();
+
+        if ($file) Storage::disk('local')->delete($oldPath);
+        $this->auditClient($request, $invoice, 'client_invoice.updated', 'Client updated pending invoice '.$invoice->invoice_number.'.');
+        return redirect()->route('client.submitted-invoices.index')->with('success', 'Invoice updated.');
+    }
+
+    public function destroy(Request $request, ClientSubmittedInvoice $invoice)
+    {
+        $this->ensureClientCanManage($invoice, $request->user('client')->client_id);
+        Storage::disk('local')->delete($invoice->attachment_path);
+        $number = $invoice->invoice_number;
+        $this->auditClient($request, $invoice, 'client_invoice.deleted', 'Client deleted pending invoice '.$number.'.');
+        $invoice->delete();
+        return redirect()->route('client.submitted-invoices.index')->with('success', 'Invoice deleted.');
+    }
+
     public function attachmentForClient(Request $request, ClientSubmittedInvoice $invoice)
     {
         abort_unless((string) $invoice->client_id === (string) $request->user('client')->client_id, 404);
@@ -71,6 +122,12 @@ class ClientSubmittedInvoiceController extends Controller
     public function attachmentForInternal(ClientSubmittedInvoice $invoice)
     {
         return $this->download($invoice);
+    }
+
+    private function ensureClientCanManage(ClientSubmittedInvoice $invoice, string $clientId): void
+    {
+        abort_unless((string) $invoice->client_id === (string) $clientId, 404);
+        abort_unless($invoice->status === 'submitted' && $invoice->confirmed_at === null, 403, 'This invoice can no longer be changed because Craft has reviewed it.');
     }
 
     private function download(ClientSubmittedInvoice $invoice)

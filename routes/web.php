@@ -43,6 +43,8 @@ Route::middleware(['auth:client', 'client.portal'])->prefix('client')->name('cli
     Route::get('/billing', [ClientPortalController::class, 'billing'])->name('billing');
     Route::get('/invoices', [ClientSubmittedInvoiceController::class, 'index'])->name('submitted-invoices.index');
     Route::post('/invoices', [ClientSubmittedInvoiceController::class, 'store'])->name('submitted-invoices.store');
+    Route::put('/invoices/{invoice}', [ClientSubmittedInvoiceController::class, 'update'])->name('submitted-invoices.update');
+    Route::delete('/invoices/{invoice}', [ClientSubmittedInvoiceController::class, 'destroy'])->name('submitted-invoices.destroy');
     Route::get('/invoices/{invoice}/attachment', [ClientSubmittedInvoiceController::class, 'attachmentForClient'])->name('submitted-invoices.attachment');
     Route::get('/charges', [ClientChargeController::class, 'calculator'])->name('charges.calculator');
     Route::get('/charges/reference-bands', [ClientChargeController::class, 'bands'])->name('charges.bands');
