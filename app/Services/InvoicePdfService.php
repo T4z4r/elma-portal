@@ -19,7 +19,7 @@ class InvoicePdfService
         if ($branding?->email) $lines[] = 'Email: '.$branding->email;
         if ($branding?->tagline) $lines[] = $branding->tagline;
         $lines[] = '';
-        $lines[] = 'INVOICE';
+        $lines[] = $type === 'craft-nmb' ? 'ANNETH' : 'INVOICE';
         $lines[] = 'Invoice number: '.$invoice->invoice_number;
         $lines[] = 'Invoice date: '.$invoice->created_at->format('d M Y');
 
@@ -34,9 +34,9 @@ class InvoicePdfService
                 $lines[] = $service.' | '.number_format((int) ($details['transactionCount'] ?? 0)).' | '.number_format((float) ($details['craftSettlement'] ?? 0), 2);
             }
             $lines[] = '';
-            $lines[] = 'Craft settlement subtotal (TZS): '.number_format((float) ($statement['subtotal'] ?? 0), 2);
-            if ((float) ($statement['taxRate'] ?? 0) > 0) $lines[] = 'Tax ('.number_format((float) $statement['taxRate'], 2).'%) (TZS): '.number_format((float) ($statement['taxAmount'] ?? 0), 2);
-            $lines[] = 'TOTAL DUE (TZS): '.number_format((float) ($statement['netPayable'] ?? 0), 2);
+            $lines[] = 'Subtotal (TZS): '.number_format((float) ($statement['subtotal'] ?? 0), 2);
+            if ((float) ($statement['taxRate'] ?? 0) > 0) $lines[] = 'VAT ('.number_format((float) $statement['taxRate'], 2).'%) (TZS): '.number_format((float) ($statement['taxAmount'] ?? 0), 2);
+            $lines[] = 'TOTAL (TZS): '.number_format((float) ($statement['netPayable'] ?? 0), 2);
         } else {
             $billedTo = $statement['billedTo'] ?? [];
             $lines[] = 'Billed to: '.($billedTo['name'] ?? 'Client '.$invoice->client_id);
