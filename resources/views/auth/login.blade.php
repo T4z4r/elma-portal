@@ -20,6 +20,9 @@
         .field-icon{width:34px;display:grid;place-items:center;flex:0 0 34px;background:#eee;color:#5c6267;border-radius:3px 0 0 3px;font-size:.76rem}
         .field-row .form-control{height:39px;border:1px solid #c8cbd0;border-left:0;border-radius:0 3px 3px 0;background:var(--field);font-size:.82rem;color:#333;box-shadow:none}
         .field-row .form-control:focus{border-color:#99a9be;background:#f0f5fc}
+        .field-row .password-input{min-width:0;border-radius:0}
+        .password-toggle{height:39px;flex:0 0 auto;border:1px solid #c8cbd0;border-left:0;border-radius:0 3px 3px 0;background:var(--field);color:#52575c;padding:0 .7rem}
+        .password-toggle:hover,.password-toggle:focus{background:#dfe8f5;color:#29323a}
         .btn-signin{height:40px;margin-top:1px;background:var(--elma-orange);border:1px solid var(--elma-orange);border-radius:4px;color:#fff;font-family:Georgia,serif;font-size:.95rem}
         .btn-signin:hover,.btn-signin:focus{background:#e78900;border-color:#e78900;color:#fff}
         .alert{font-size:.82rem;padding:.65rem .8rem}
@@ -45,7 +48,8 @@
                 </div>
                 <div class="field-row">
                     <span class="field-icon" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
-                    <input id="password" class="form-control" type="password" name="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
+                    <input id="password" class="form-control password-input" type="password" name="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
+                    <button class="password-toggle" type="button" id="password-toggle" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">Show password</span></button>
                 </div>
                 <button class="btn btn-signin w-100">Sign me in</button>
             </form>
@@ -53,5 +57,17 @@
         </div>
     </section>
 </main>
+<script>
+    const passwordInput = document.getElementById('password');
+    const passwordToggle = document.getElementById('password-toggle');
+    passwordToggle.addEventListener('click', () => {
+        const showPassword = passwordInput.type === 'password';
+        passwordInput.type = showPassword ? 'text' : 'password';
+        passwordToggle.setAttribute('aria-pressed', String(showPassword));
+        passwordToggle.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+        passwordToggle.querySelector('i').className = showPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
+        passwordToggle.querySelector('.visually-hidden').textContent = showPassword ? 'Hide password' : 'Show password';
+    });
+</script>
 </body>
 </html>

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\BillingInvoice;
 use App\Models\CraftNmbInvoice;
 use App\Models\InvoiceBrandingSetting;
-use App\Support\TransactionReference;
 
 class InvoicePdfService
 {
@@ -38,15 +37,6 @@ class InvoicePdfService
             $lines[] = 'Craft settlement subtotal (TZS): '.number_format((float) ($statement['subtotal'] ?? 0), 2);
             if ((float) ($statement['taxRate'] ?? 0) > 0) $lines[] = 'Tax ('.number_format((float) $statement['taxRate'], 2).'%) (TZS): '.number_format((float) ($statement['taxAmount'] ?? 0), 2);
             $lines[] = 'TOTAL DUE (TZS): '.number_format((float) ($statement['netPayable'] ?? 0), 2);
-            $lines[] = '';
-            $lines[] = 'TRANSACTION SCHEDULE';
-            $lines[] = 'Date | Reference | Client | Service | Amount | NMB share | Craft settlement (TZS)';
-            foreach (($statement['transactionRows'] ?? []) as $row) {
-                $date = !empty($row['paymentDate']) ? date('d M Y', strtotime($row['paymentDate'])) : 'Date n/a';
-                $reference = TransactionReference::display($row['transactionId'] ?? null, (string) ($row['service'] ?? ''));
-                $client = (string) ($row['clientId'] ?? '');
-                $lines[] = $date.' | '.$reference.' | '.$client.' | '.($row['service'] ?? '').' | '.number_format((float) ($row['amount'] ?? 0), 2).' | '.number_format((float) ($row['nmbShare'] ?? 0), 2).' | '.number_format((float) ($row['craftSettlement'] ?? 0), 2);
-            }
         } else {
             $billedTo = $statement['billedTo'] ?? [];
             $lines[] = 'Billed to: '.($billedTo['name'] ?? 'Client '.$invoice->client_id);

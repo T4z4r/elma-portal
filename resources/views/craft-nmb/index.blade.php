@@ -20,11 +20,11 @@
 
 @if($error)<div class="alert alert-warning">{{ $error }}</div>@endif
 <ul class="nav portal-tabs nmb-portal-tabs" id="nmbSections" role="tablist" aria-label="NMB billing sections">
-    <li class="nav-item" role="presentation"><button class="nav-link active" id="nmb-transactions-tab" data-bs-toggle="tab" data-bs-target="#nmb-transactions-pane" type="button" role="tab" aria-controls="nmb-transactions-pane" aria-selected="true"><span class="tab-icon"><i class="bi bi-arrow-left-right"></i></span><span>Transactions</span></button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="nmb-invoices-tab" data-bs-toggle="tab" data-bs-target="#nmb-invoices-pane" type="button" role="tab" aria-controls="nmb-invoices-pane" aria-selected="false"><span class="tab-icon"><i class="bi bi-receipt"></i></span><span>Invoices</span><span class="badge text-bg-light border ms-1">{{ number_format($invoices->total()) }}</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link {{ request('section')==='invoices'?'':'active' }}" id="nmb-transactions-tab" data-bs-toggle="tab" data-bs-target="#nmb-transactions-pane" type="button" role="tab" aria-controls="nmb-transactions-pane" aria-selected="{{ request('section')==='invoices'?'false':'true' }}"><span class="tab-icon"><i class="bi bi-arrow-left-right"></i></span><span>Transactions</span></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link {{ request('section')==='invoices'?'active':'' }}" id="nmb-invoices-tab" data-bs-toggle="tab" data-bs-target="#nmb-invoices-pane" type="button" role="tab" aria-controls="nmb-invoices-pane" aria-selected="{{ request('section')==='invoices'?'true':'false' }}"><span class="tab-icon"><i class="bi bi-receipt"></i></span><span>Invoices</span><span class="badge text-bg-light border ms-1">{{ number_format($invoices->total()) }}</span></button></li>
 </ul>
 <div class="tab-content" id="nmbSectionsContent">
-<div class="tab-pane fade show active" id="nmb-transactions-pane" role="tabpanel" aria-labelledby="nmb-transactions-tab" tabindex="0">
+<div class="tab-pane fade {{ request('section')==='invoices'?'':'show active' }}" id="nmb-transactions-pane" role="tabpanel" aria-labelledby="nmb-transactions-tab" tabindex="0">
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3"><div class="metric"><div class="label">Matching transactions</div><div class="value mt-2">{{ number_format($totalRecords) }}</div></div></div>
     <div class="col-sm-6 col-xl-3"><div class="metric"><div class="label">Service scope</div><div class="value mt-2">{{ $service==='ALL'?'GEPG + LUKU':$service }}</div></div></div>
@@ -41,7 +41,7 @@
     @endif
 </section>
 </div>
-<div class="tab-pane fade" id="nmb-invoices-pane" role="tabpanel" aria-labelledby="nmb-invoices-tab" tabindex="0">
+<div class="tab-pane fade {{ request('section')==='invoices'?'show active':'' }}" id="nmb-invoices-pane" role="tabpanel" aria-labelledby="nmb-invoices-tab" tabindex="0">
 <section class="panel p-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><h3 class="h6 fw-bold mb-1">Previous Craft-to-NMB invoices</h3><div class="small-muted">Saved invoice snapshots for completed periods.</div></div><span class="badge text-bg-light border">{{ number_format($invoices->total()) }} invoices</span></div>
     <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Invoice</th><th>Period</th><th>Issued</th><th class="text-end">Successful transactions</th><th class="text-end">Craft settlement</th><th class="text-end">Tax</th><th class="text-end">Amount due</th><th class="text-end">Actions</th></tr></thead><tbody>
