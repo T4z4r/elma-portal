@@ -28,7 +28,6 @@ class ClientSubmittedInvoiceController extends Controller
         $clientUser = $request->user('client');
         $data = $request->validate([
             'invoice_number' => ['required', 'string', 'max:100', Rule::unique('client_submitted_invoices', 'invoice_number')->where('client_id', $clientUser->client_id)],
-            'supplier_name' => ['required', 'string', 'max:200'],
             'issued_at' => ['required', 'date', 'before_or_equal:today'],
             'due_at' => ['nullable', 'date', 'after_or_equal:issued_at'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
@@ -45,7 +44,7 @@ class ClientSubmittedInvoiceController extends Controller
         $invoice = ClientSubmittedInvoice::create([
             'client_id' => $clientUser->client_id,
             'invoice_number' => trim($data['invoice_number']),
-            'supplier_name' => trim($data['supplier_name']),
+            'supplier_name' => trim((string) $clientUser->name),
             'issued_at' => $data['issued_at'],
             'due_at' => $data['due_at'] ?? null,
             'amount' => $data['amount'],
