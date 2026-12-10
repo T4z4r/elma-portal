@@ -54,7 +54,6 @@
             <a class="nav-link {{ request()->routeIs('client.billing')?'active':'' }}" href="{{ route('client.billing') }}" title="Billing"><i class="bi bi-receipt"></i><span class="nav-label">Billing</span></a>
             <a class="nav-link {{ request()->routeIs('client.charges.calculator')?'active':'' }}" href="{{ route('client.charges.calculator') }}" title="Transaction charge calculator"><i class="bi bi-calculator"></i><span class="nav-label">Charge calculator</span></a>
             <a class="nav-link {{ request()->routeIs('client.charges.bands')?'active':'' }}" href="{{ route('client.charges.bands') }}" title="Reference charge bands"><i class="bi bi-list-columns-reverse"></i><span class="nav-label">Reference bands</span></a>
-            <a class="nav-link {{ request()->routeIs('client.api-docs')?'active':'' }}" href="{{ route('client.api-docs') }}" title="API documentation"><i class="bi bi-braces"></i><span class="nav-label">API documentation</span></a>
             @if(auth('client')->user()?->client_role==='admin')<a class="nav-link {{ request()->routeIs('client.users.*')?'active':'' }}" href="{{ route('client.users.index') }}" title="Manage users"><i class="bi bi-people"></i><span class="nav-label">Manage users</span></a>@endif
         </nav>
     </aside>

@@ -11,6 +11,7 @@ use App\Models\TestTransaction;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -76,12 +77,16 @@ class TestDataSeeder extends Seeder
                 'created_by' => $user->id,
             ],
         );
+        TestTransaction::query()->whereIn('transaction_id', [
+            'TEST-TXN-GE-001', 'TEST-TXN-GE-002', 'TEST-TXN-GE-003',
+            'TEST-TXN-LU-001', 'TEST-TXN-LU-002',
+        ])->delete();
         foreach ([
-            ['TEST-TXN-GE-001', 'GEPG', 25000, 200, 'SUCCESS', now()->subDays(2)],
-            ['TEST-TXN-LU-001', 'LUKU', 2000, 40, 'SUCCESS', now()->subDays(1)],
-            ['TEST-TXN-GE-002', 'GEPG', 15000, 0, 'PENDING', now()->subHours(8)],
-            ['TEST-TXN-LU-002', 'LUKU', 5000, 100, 'FAILED', now()->subHours(4)],
-            ['TEST-TXN-GE-003', 'GEPG', 50000, 400, 'ACCEPTED', now()->subHour()],
+            ['CSGE000000000001', 'GEPG', 25000, 200, 'SUCCESS', now()->subDays(2)],
+            ['CSLU000000000001', 'LUKU', 2000, 40, 'SUCCESS', now()->subDays(1)],
+            ['CSGE000000000002', 'GEPG', 15000, 0, 'PENDING', now()->subHours(8)],
+            ['CSLU000000000002', 'LUKU', 5000, 100, 'FAILED', now()->subHours(4)],
+            ['CSGE000000000003', 'GEPG', 50000, 400, 'ACCEPTED', now()->subHour()],
         ] as [$transactionId, $service, $amount, $fee, $status, $paymentDate]) {
             TestTransaction::query()->updateOrCreate(
                 ['transaction_id' => $transactionId],
@@ -95,6 +100,20 @@ class TestDataSeeder extends Seeder
                     'payment_date' => $paymentDate,
                 ],
             );
+        }
+
+        foreach (['GEPG' => 4, 'LUKU' => 2] as $service => $minimum) {
+            DB::table('transaction_reference_sequences')->insertOrIgnore([
+                'service' => $service,
+                'current_number' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $sequence = DB::table('transaction_reference_sequences')->where('service', $service)->first();
+            DB::table('transaction_reference_sequences')->where('service', $service)->update([
+                'current_number' => max((int) $sequence->current_number, $minimum),
+                'updated_at' => now(),
+            ]);
         }
 
         $period = now()->subMonth()->format('Y-m');
@@ -131,13 +150,13 @@ class TestDataSeeder extends Seeder
             [
                 'user_id' => $user->id,
                 'operation' => 'gepg.pay.single',
-                'unique_id' => 'CSCS001GE000000000001',
+                'unique_id' => 'CSGE000000000004',
                 'http_status' => 200,
                 'correlation_id' => 'TEST-CORRELATION-001',
                 'success' => true,
                 'request_payload' => [
                     'CustomerID' => self::TEST_CLIENT,
-                    'UniqueID' => 'CSCS001GE000000000001',
+                    'UniqueID' => 'CSGE000000000004',
                     'PaymentDetails' => ['AccountID' => 'TEST-CONTROL-001', 'Amount' => '25000.00'],
                 ],
                 'response_payload' => ['message' => 'Seeded sample response; no gateway request was sent.', 'testData' => true],
@@ -152,7 +171,7 @@ class TestDataSeeder extends Seeder
                 'amount' => '25000.00',
                 'debitAccount' => 'TEST-ACCOUNT-001',
                 'channel' => 'TEST',
-                'paymentReference' => 'CSCS001GE000000000001',
+                'uniqueId' => 'CSGE000000000004',
                 'description' => 'Seeded test payment',
                 'bankCode' => 'TEST',
                 'mobileNumber' => '255700000001',

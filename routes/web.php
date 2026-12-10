@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BillingInvoiceController;
+use App\Http\Controllers\CraftNmbBillingController;
 use App\Http\Controllers\InvoiceBrandingController;
 use App\Http\Controllers\SystemSettingsController;
 use App\Http\Controllers\ChargeController;
@@ -57,6 +58,12 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::middleware('can:billing.view')->prefix('craft-to-nmb')->name('craft-nmb.')->group(function () {
+        Route::get('/', [CraftNmbBillingController::class, 'index'])->name('index');
+        Route::get('/invoices/create', [CraftNmbBillingController::class, 'create'])->name('invoices.create');
+        Route::post('/invoices', [CraftNmbBillingController::class, 'store'])->name('invoices.store');
+        Route::get('/invoices/{invoice}', [CraftNmbBillingController::class, 'show'])->name('invoices.show');
+    });
     Route::middleware('can:transactions.view')->group(function () {
         Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
         Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
