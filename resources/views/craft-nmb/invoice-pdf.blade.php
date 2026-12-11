@@ -27,8 +27,8 @@
     <td class="masthead-spacer"></td>
 </tr></table>
 <table class="recipient-meta"><tr>
-    <td class="recipient"><div>To,</div><div class="recipient-name">NMB Bank Plc</div>
-        @if($branding?->recipient_address)<div class="recipient-lines">{{ $branding->recipient_address }}</div>@endif
+    <td class="recipient"><div>To,</div><div class="recipient-name">{{ $branding?->recipient_name ?: 'NMB Bank Plc' }}</div>
+        <div class="recipient-lines">{{ $branding?->recipient_address ?: 'Ohio Street, P.O. Box 9213, Dar es Salaam, Tanzania' }}</div>
         <div class="tax-lines">
             @if($branding?->tax_identification_number)<div>TIN NO: {{ $branding->tax_identification_number }}</div>@endif
             @if($branding?->vat_registration_number)<div>VAT NO: {{ $branding->vat_registration_number }}</div>@endif
@@ -43,7 +43,7 @@
     <tr><td class="description service-name">{{ $service }} transactions</td><td class="quantity">{{ number_format($count) }}</td><td class="amount">{{ number_format($amount, 2) }}</td></tr>
 @endforeach
 </tbody><tfoot>
-    <tr><td colspan="2" class="summary-label">SUBTOTAL</td><td class="amount">{{ number_format($subtotal, 2) }}</td></tr>
+    <tr><td colspan="2" class="summary-label">SUB-TOTAL</td><td class="amount">{{ number_format($subtotal, 2) }}</td></tr>
     <tr><td colspan="2" class="summary-label">VAT{{ $taxRate > 0 ? ' '.number_format($taxRate, 2).'%' : '' }}</td><td class="amount">{{ number_format($taxAmount, 2) }}</td></tr>
     <tr><td colspan="2" class="summary-label summary-total">TOTAL</td><td class="amount summary-total">{{ number_format($total, 2) }}</td></tr>
 </tfoot></table>
