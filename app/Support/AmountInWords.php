@@ -8,10 +8,10 @@ class AmountInWords
     {
         $minorUnits = max(0, (int) round($amount * 100));
         $shillings = intdiv($minorUnits, 100);
-        $senti = $minorUnits % 100;
+        $cents = $minorUnits % 100;
         $words = self::integer($shillings).' Tanzanian Shillings';
 
-        if ($senti > 0) $words .= ' and '.self::integer($senti).' Senti';
+        if ($cents > 0) $words .= ' and '.self::integer($cents).' Cents';
 
         return $words.' Only';
     }
