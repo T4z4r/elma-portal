@@ -36,11 +36,11 @@
         </td>
         <td class="ci-period-meta"><div><b>Billing period:</b> {{ $invoice->period_label }}</div><div><b>Amount due:</b> TZS {{ number_format($total, 2) }}</div></td>
     </tr></table>
-    <table class="ci-items"><thead><tr><th colspan="3">DESCRIPTION: {{ $invoice->period_label }}</th></tr><tr><th>Description</th><th class="ci-quantity">QUANTITY</th><th class="ci-amount">AMOUNT (TZS)</th></tr></thead><tbody>
+    <table class="ci-items"><thead><tr><th>DESCRIPTION: {{ $invoice->period_label }}</th><th class="ci-quantity">QUANTITY</th><th class="ci-amount">AMOUNT (TZS)</th></tr></thead><tbody>
         @foreach(['GEPG', 'LUKU'] as $service)
             @php($count = (int) ($services[$service]['transactionCount'] ?? 0))
             @php($amount = (float) ($services[$service]['craftSettlement'] ?? 0))
-            <tr><td class="ci-service">{{ $service }} transactions - Craft settlement share</td><td class="ci-quantity">{{ number_format($count) }}</td><td class="ci-amount">{{ number_format($amount, 2) }}</td></tr>
+            <tr><td class="ci-service">{{ $service }} transactions</td><td class="ci-quantity">{{ number_format($count) }}</td><td class="ci-amount">{{ number_format($amount, 2) }}</td></tr>
         @endforeach
     </tbody><tfoot>
         <tr><td colspan="2" class="ci-total-label">SUBTOTAL</td><td class="ci-amount">{{ number_format($subtotal, 2) }}</td></tr>

@@ -40,11 +40,11 @@
     </td>
     <td class="invoice-details"><div><strong>Billing period:</strong> {{ $invoice->period_label }}</div><div><strong>Amount due:</strong> TZS {{ number_format($total, 2) }}</div></td>
 </tr></table>
-<table class="items"><thead><tr><th class="period-heading" colspan="3">DESCRIPTION: {{ $invoice->period_label }}</th></tr><tr><th>Description</th><th class="quantity">QUANTITY</th><th class="amount">AMOUNT (TZS)</th></tr></thead><tbody>
+<table class="items"><thead><tr><th>DESCRIPTION: {{ $invoice->period_label }}</th><th class="quantity">QUANTITY</th><th class="amount">AMOUNT (TZS)</th></tr></thead><tbody>
 @foreach(['GEPG', 'LUKU'] as $service)
     @php($count = (int) ($services[$service]['transactionCount'] ?? 0))
     @php($amount = (float) ($services[$service]['craftSettlement'] ?? 0))
-    <tr><td class="description service-name">{{ $service }} transactions - Craft settlement share</td><td class="quantity">{{ number_format($count) }}</td><td class="amount">{{ number_format($amount, 2) }}</td></tr>
+    <tr><td class="description service-name">{{ $service }} transactions</td><td class="quantity">{{ number_format($count) }}</td><td class="amount">{{ number_format($amount, 2) }}</td></tr>
 @endforeach
 </tbody><tfoot>
     <tr><td colspan="2" class="summary-label">SUBTOTAL</td><td class="amount">{{ number_format($subtotal, 2) }}</td></tr>
