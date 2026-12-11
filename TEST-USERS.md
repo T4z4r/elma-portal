@@ -41,3 +41,13 @@ Test data seeding is enabled by default in `local` and `testing` environments. F
 ## Test transactions
 
 In the internal Transactions page, choose **Seeded test data** as the data source. In the client portal, sign in as the client test user and select **View seeded test transactions**. These samples are local fixtures, not gateway transactions.
+
+## Craft-to-NMB sample invoice
+
+Run the separate Craft seeder to add a clearly marked `CNMB-TEST-...` invoice for the previous month. It does not overwrite an existing invoice for that period, seed gateway transactions, or run as part of the default seeder.
+
+```powershell
+php artisan db:seed --class=CraftNmbTestSeeder
+```
+
+Like the other test data seeder, this is enabled by default only in `local` and `testing` environments. For other environments, set `SEED_TEST_DATA=true` explicitly before running it.
