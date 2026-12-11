@@ -16,7 +16,7 @@ class InvoiceBrandingController extends Controller
             'primary_color' => '#175b8c',
             'accent_color' => '#e89125',
             'recipient_name' => 'NMB Bank Plc',
-            'recipient_address' => 'Ohio Street, P.O. Box 9213, Dar es Salaam, Tanzania',
+            'recipient_address' => "Ohio Street\nP.O. Box 9213\nDar es Salaam, Tanzania",
         ]);
 
         return view('settings.invoice-branding', compact('settings'));

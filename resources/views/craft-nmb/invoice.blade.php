@@ -10,6 +10,7 @@
     $taxAmount = (float) ($statement['taxAmount'] ?? 0);
     $total = (float) ($statement['netPayable'] ?? ($subtotal + $taxAmount));
     $issuedAt = $invoice->created_at ?? now();
+    $recipientAddress = preg_replace('/,\s*/', "\n", trim((string) ($branding?->recipient_address ?: 'Ohio Street, P.O. Box 9213, Dar es Salaam, Tanzania')));
     $bankDetails = [
         'Account Name' => $branding?->bank_account_name,
         'Bank Name' => $branding?->bank_name,
@@ -29,7 +30,7 @@
     </tr></table>
     <table class="ci-recipient-meta"><tr>
         <td class="ci-recipient"><div>To,</div><strong>{{ $branding?->recipient_name ?: 'NMB Bank Plc' }}</strong>
-            <div class="ci-preline">{{ $branding?->recipient_address ?: 'Ohio Street, P.O. Box 9213, Dar es Salaam, Tanzania' }}</div>
+            <div class="ci-preline">{{ $recipientAddress }}</div>
             <div class="ci-tax-lines">@if($branding?->tax_identification_number)<div>TIN NO: {{ $branding->tax_identification_number }}</div>@endif @if($branding?->vat_registration_number)<div>VAT NO: {{ $branding->vat_registration_number }}</div>@endif</div>
         </td>
         <td class="ci-period-meta"><strong class="ci-proforma">PROFORMA INVOICE</strong><div><span>No.:</span><b>{{ $invoice->invoice_number }}</b></div><div><span>Date:</span><b>{{ $issuedAt->format('d/m/Y') }}</b></div></td>

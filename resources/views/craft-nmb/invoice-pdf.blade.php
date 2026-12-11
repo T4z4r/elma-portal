@@ -7,6 +7,7 @@
     $total = (float) ($statement['netPayable'] ?? ($subtotal + $taxAmount));
     $primary = $branding?->primary_color ?? '#175b8c';
     $issuedAt = $invoice->created_at ?? now();
+    $recipientAddress = preg_replace('/,\s*/', "\n", trim((string) ($branding?->recipient_address ?: 'Ohio Street, P.O. Box 9213, Dar es Salaam, Tanzania')));
     $bankDetails = [
         'Account Name' => $branding?->bank_account_name,
         'Bank Name' => $branding?->bank_name,
@@ -28,7 +29,7 @@
 </tr></table>
 <table class="recipient-meta"><tr>
     <td class="recipient"><div>To,</div><div class="recipient-name">{{ $branding?->recipient_name ?: 'NMB Bank Plc' }}</div>
-        <div class="recipient-lines">{{ $branding?->recipient_address ?: 'Ohio Street, P.O. Box 9213, Dar es Salaam, Tanzania' }}</div>
+        <div class="recipient-lines">{{ $recipientAddress }}</div>
         <div class="tax-lines">
             @if($branding?->tax_identification_number)<div>TIN NO: {{ $branding->tax_identification_number }}</div>@endif
             @if($branding?->vat_registration_number)<div>VAT NO: {{ $branding->vat_registration_number }}</div>@endif
