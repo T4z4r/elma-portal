@@ -13,7 +13,9 @@ class InvoicePdfService
     public function render(string $type, BillingInvoice|CraftNmbInvoice $invoice, ?InvoiceBrandingSetting $branding): string
     {
         if ($type === 'craft-nmb') {
-            $html = view('craft-nmb.invoice-pdf', compact('invoice', 'branding'))->render();
+            $logoPath = public_path('craft-silicon-invoice-logo.jpg');
+            $logoDataUri = is_file($logoPath) ? 'data:image/jpeg;base64,'.base64_encode(file_get_contents($logoPath)) : null;
+            $html = view('craft-nmb.invoice-pdf', compact('invoice', 'branding', 'logoDataUri'))->render();
             $options = new Options();
             $options->set('isRemoteEnabled', false);
             $options->set('isHtml5ParserEnabled', true);
@@ -34,7 +36,7 @@ class InvoicePdfService
         if ($branding?->email) $lines[] = 'Email: '.$branding->email;
         if ($branding?->tagline) $lines[] = $branding->tagline;
         $lines[] = '';
-        $lines[] = $type === 'craft-nmb' ? 'ANNETH' : 'INVOICE';
+        $lines[] = $type === 'craft-nmb' ? 'CRAFT SILICON' : 'INVOICE';
         $lines[] = 'Invoice number: '.$invoice->invoice_number;
         $lines[] = 'Invoice date: '.$invoice->created_at->format('d M Y');
 

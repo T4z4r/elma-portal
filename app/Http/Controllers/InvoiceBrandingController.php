@@ -28,6 +28,13 @@ class InvoiceBrandingController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:60'],
             'address' => ['nullable', 'string', 'max:1000'],
+            'tax_identification_number' => ['nullable', 'string', 'max:80'],
+            'vat_registration_number' => ['nullable', 'string', 'max:80'],
+            'recipient_address' => ['nullable', 'string', 'max:1000'],
+            'bank_account_name' => ['nullable', 'string', 'max:150'],
+            'bank_name' => ['nullable', 'string', 'max:150'],
+            'bank_account_number' => ['nullable', 'string', 'max:80'],
+            'bank_swift' => ['nullable', 'string', 'max:30'],
             'primary_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'accent_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'footer_note' => ['nullable', 'string', 'max:1000'],
@@ -37,7 +44,11 @@ class InvoiceBrandingController extends Controller
 
         $settings = InvoiceBrandingSetting::query()->first() ?? new InvoiceBrandingSetting();
         $settings->fill(collect($data)->except(['logo', 'remove_logo'])->all());
-        foreach (['tagline', 'email', 'phone', 'address', 'footer_note'] as $field) {
+        foreach ([
+            'tagline', 'email', 'phone', 'address', 'footer_note',
+            'tax_identification_number', 'vat_registration_number', 'recipient_address',
+            'bank_account_name', 'bank_name', 'bank_account_number', 'bank_swift',
+        ] as $field) {
             if (!array_key_exists($field, $data)) $settings->{$field} = null;
         }
         if ($request->boolean('remove_logo') && $settings->logo_path) {
