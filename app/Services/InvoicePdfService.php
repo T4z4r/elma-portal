@@ -5,11 +5,26 @@ namespace App\Services;
 use App\Models\BillingInvoice;
 use App\Models\CraftNmbInvoice;
 use App\Models\InvoiceBrandingSetting;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 
 class InvoicePdfService
 {
     public function render(string $type, BillingInvoice|CraftNmbInvoice $invoice, ?InvoiceBrandingSetting $branding): string
     {
+        if ($type === 'craft-nmb') {
+            $html = view('craft-nmb.invoice-pdf', compact('invoice', 'branding'))->render();
+            $options = new Options();
+            $options->set('isRemoteEnabled', false);
+            $options->set('isHtml5ParserEnabled', true);
+            $pdf = new Dompdf($options);
+            $pdf->loadHtml($html, 'UTF-8');
+            $pdf->setPaper('A4', 'portrait');
+            $pdf->render();
+
+            return $pdf->output();
+        }
+
         $statement = $invoice->statement ?? [];
         $lines = [
             $branding?->company_name ?? ($type === 'craft-nmb' ? 'Craft Silicon' : 'Elma Bank'),
