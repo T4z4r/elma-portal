@@ -5,13 +5,17 @@ namespace App\Http\Controllers;
 use App\Services\GatewayApiService;
 use App\Services\ReferenceFeeBreakdownService;
 use App\Support\PaymentStatus;
+use App\Models\InvoiceBrandingSetting;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Throwable;
 
 class ClientPortalController extends Controller
 {
-    public function dashboard(Request $request, GatewayApiService $gateway)
+    public function dashboard(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
     {
         $clientId = $request->user('client')->client_id;
         $from = now()->startOfMonth()->toDateString();
@@ -42,8 +46,9 @@ class ClientPortalController extends Controller
             'amount' => (float) $successful->sum(fn ($payment) => (float) ($payment['amount'] ?? 0)),
             'fees' => (float) $successful->sum(fn ($payment) => (float) ($payment['transactionFee'] ?? 0)),
         ];
+        $breakdowns = $feeBreakdown->forPayments($payments);
 
-        return view('client.dashboard', compact('payments', 'summary', 'error', 'from', 'to'));
+        return view('client.dashboard', compact('payments', 'breakdowns', 'summary', 'error', 'from', 'to'));
     }
 
     public function transactions(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
@@ -84,6 +89,61 @@ class ClientPortalController extends Controller
 
         $breakdowns = $feeBreakdown->forPayments($payments);
         return view('client.transactions', compact('payments', 'breakdowns', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl'));
+    }
+
+    public function downloadTransactionsPdf(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
+    {
+        $filters = $request->validate([
+            'service' => ['nullable', 'in:ALL,GEPG,LUKU'],
+            'status' => ['nullable', 'in:ALL,SUCCESS,FAILED,PENDING,ACCEPTED,REVERSED'],
+            'fromDate' => ['nullable', 'date_format:Y-m-d'],
+            'toDate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:fromDate'],
+        ]);
+        $clientUser = $request->user('client');
+        $query = array_merge(['service' => 'ALL', 'status' => 'ALL'], $filters, ['clientId' => $clientUser->client_id, 'pageSize' => 200]);
+        $payments = [];
+        $totalRecords = 0;
+        $limit = 10000;
+
+        $result = $gateway->payments($query + ['page' => 1]);
+        $totalRecords = max(0, (int) ($result['totalRecords'] ?? count($result['payments'] ?? [])));
+        $payments = is_array($result['payments'] ?? null) ? $result['payments'] : [];
+        $lastPage = min((int) ceil($totalRecords / 200), (int) ceil($limit / 200));
+        for ($page = 2; $page <= $lastPage && count($payments) < $limit; $page++) {
+            $pageResult = $gateway->payments($query + ['page' => $page]);
+            $batch = is_array($pageResult['payments'] ?? null) ? $pageResult['payments'] : [];
+            if ($batch === []) break;
+            $payments = array_merge($payments, $batch);
+        }
+        $payments = array_slice($payments, 0, $limit);
+        $partial = $totalRecords > count($payments);
+        $breakdowns = $feeBreakdown->forPayments($payments);
+        $branding = InvoiceBrandingSetting::query()->first();
+        $logoDataUri = null;
+        if ($branding?->logo_path && Storage::disk('public')->exists($branding->logo_path)) {
+            $mime = Storage::disk('public')->mimeType($branding->logo_path);
+            if (in_array($mime, ['image/png', 'image/jpeg'], true)) {
+                $logoDataUri = 'data:'.$mime.';base64,'.base64_encode(Storage::disk('public')->get($branding->logo_path));
+            }
+        }
+        $primaryColor = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($branding?->primary_color ?? '')) ? $branding->primary_color : '#175b8c';
+        $accentColor = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($branding?->accent_color ?? '')) ? $branding->accent_color : '#e89125';
+
+        $html = view('client.transactions-pdf', compact('payments', 'breakdowns', 'totalRecords', 'partial', 'filters', 'clientUser', 'branding', 'logoDataUri', 'primaryColor', 'accentColor'))->render();
+        $options = new Options();
+        $options->set('isRemoteEnabled', false);
+        $options->set('isHtml5ParserEnabled', true);
+        $pdf = new Dompdf($options);
+        $pdf->loadHtml($html, 'UTF-8');
+        $pdf->setPaper('A4', 'landscape');
+        $pdf->render();
+
+        $filename = 'elma-transactions-'.preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $clientUser->client_id).'-'.now()->format('Ymd').'.pdf';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     public function billing(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)

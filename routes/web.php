@@ -44,6 +44,7 @@ Route::middleware(['auth:client', 'client.portal'])->prefix('client')->name('cli
     Route::get('/password/change', [ClientPortalPasswordController::class, 'edit'])->name('password.edit');
     Route::post('/password/change', [ClientPortalPasswordController::class, 'update'])->name('password.update');
     Route::get('/transactions', [ClientPortalController::class, 'transactions'])->name('transactions');
+    Route::get('/transactions/download-pdf', [ClientPortalController::class, 'downloadTransactionsPdf'])->name('transactions.pdf');
     Route::get('/billing', [ClientPortalController::class, 'billing'])->name('billing');
     Route::get('/invoices', [ClientSubmittedInvoiceController::class, 'index'])->name('submitted-invoices.index');
     Route::post('/invoices', [ClientSubmittedInvoiceController::class, 'store'])->name('submitted-invoices.store');
