@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Models\ClientUser;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Auth\Events\PasswordReset;
@@ -60,12 +61,19 @@ class ClientPortalAuthController extends Controller
 
     public function store(Request $request)
     {
-        $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
-        $credentials += ['is_active' => true, 'login_enabled' => true];
+        $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        $email = mb_strtolower(trim($data['email']));
+        $clientUser = ClientUser::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->where('is_active', true)
+            ->where('login_enabled', true)
+            ->first();
 
-        if (!Auth::guard('client')->attempt($credentials, $request->boolean('remember'))) {
+        if (!$clientUser || !$clientUser->password || !Hash::check($data['password'], $clientUser->password)) {
             throw ValidationException::withMessages(['email' => 'The supplied client account could not be verified.']);
         }
+
+        Auth::guard('client')->login($clientUser, $request->boolean('remember'));
 
         $request->session()->regenerate();
         // The Laravel intended URL is shared by both guards. A URL stored by
