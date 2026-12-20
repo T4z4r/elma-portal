@@ -18,6 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'portal.password-change' => EnsurePasswordChange::class,
             'client.portal' => EnsureClientPortal::class,
         ]);
+        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
+            return $request->is('client', 'client/*')
+                ? route('client.login')
+                : route('login');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {})
     ->create();

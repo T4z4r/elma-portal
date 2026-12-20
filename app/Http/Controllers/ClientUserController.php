@@ -91,4 +91,16 @@ class ClientUserController extends Controller
 
         return back()->with('success', 'Client portal password reset. The user must change the temporary password at next sign-in.');
     }
+
+    public function destroy(Request $request, string $clientId, ClientUser $clientUser, AuditService $audit)
+    {
+        abort_unless($clientUser->client_id === $clientId, 404);
+
+        $id = (string) $clientUser->id;
+        $name = $clientUser->name;
+        $clientUser->delete();
+        $audit->record($request, 'client_user.deleted', true, 'client_user', $id, 'Deleted client user '.$name.' for client '.$clientId.'.');
+
+        return back()->with('success', 'Client user deleted.');
+    }
 }
