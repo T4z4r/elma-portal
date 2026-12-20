@@ -17,6 +17,6 @@ class PaymentStatus
     public static function label(mixed $status): string
     {
         $status = self::normalize($status);
-        return $status === 'ACCEPTED' ? 'SUCCESS (ACCEPTED)' : ($status !== '' ? $status : 'UNKNOWN');
+        return $status === 'ACCEPTED' ? 'SUCCESS' : ($status !== '' ? $status : 'UNKNOWN');
     }
 }
