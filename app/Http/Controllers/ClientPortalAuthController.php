@@ -68,8 +68,11 @@ class ClientPortalAuthController extends Controller
         }
 
         $request->session()->regenerate();
+        // The Laravel intended URL is shared by both guards. A URL stored by
+        // the admin guard must never send a client account into the admin area.
+        $request->session()->forget('url.intended');
 
-        return redirect()->intended(route('client.dashboard'));
+        return redirect()->route('client.dashboard');
     }
 
     public function destroy(Request $request)

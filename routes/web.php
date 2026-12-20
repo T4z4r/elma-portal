@@ -59,7 +59,13 @@ Route::middleware(['auth:client', 'client.portal'])->prefix('client')->name('cli
 });
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
-Route::get('/', fn () => redirect()->route('dashboard'));
+Route::get('/', function (\Illuminate\Http\Request $request) {
+    if ($request->user('client')) {
+        return redirect()->route('client.dashboard');
+    }
+
+    return redirect()->route('dashboard');
+});
 
 Route::get('/shared-invoices/{token}', [BillingInvoiceController::class, 'shared'])->middleware('throttle:30,1')->name('billing.invoices.shared');
 
