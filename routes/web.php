@@ -34,6 +34,10 @@ Route::middleware('guest')->group(function () {
 });
 Route::get('/client/login', [ClientPortalAuthController::class, 'create'])->name('client.login');
 Route::post('/client/login', [ClientPortalAuthController::class, 'store'])->middleware('throttle:login')->name('client.login.store');
+Route::get('/client/forgot-password', [ClientPortalAuthController::class, 'forgotPassword'])->name('client.password.request');
+Route::post('/client/forgot-password', [ClientPortalAuthController::class, 'sendResetLink'])->middleware('throttle:login')->name('client.password.email');
+Route::get('/client/reset-password/{token}', [ClientPortalAuthController::class, 'resetPasswordForm'])->name('client.password.reset');
+Route::post('/client/reset-password', [ClientPortalAuthController::class, 'resetPassword'])->middleware('throttle:login')->name('client.password.update-reset');
 Route::post('/client/logout', [ClientPortalAuthController::class, 'destroy'])->middleware('auth:client')->name('client.logout');
 Route::middleware(['auth:client', 'client.portal'])->prefix('client')->name('client.')->group(function () {
     Route::get('/', [ClientPortalController::class, 'dashboard'])->name('dashboard');
