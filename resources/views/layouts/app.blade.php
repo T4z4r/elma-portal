@@ -108,6 +108,23 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 @stack('scripts')
 <script>
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-toggle-password]');
+        if (!button) return;
+        const input = document.getElementById(button.dataset.togglePassword);
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        const action = show ? 'Hide' : 'Show';
+        const label = button.dataset.passwordLabel || 'password';
+        button.setAttribute('aria-pressed', String(show));
+        button.setAttribute('aria-label', `${action} ${label}`);
+        button.querySelector('i')?.classList.toggle('bi-eye', !show);
+        button.querySelector('i')?.classList.toggle('bi-eye-slash', show);
+        const screenReaderText = button.querySelector('.visually-hidden');
+        if (screenReaderText) screenReaderText.textContent = `${action} ${label}`;
+    });
+
     document.addEventListener('submit', function (event) {
         if (event.defaultPrevented) return;
 
