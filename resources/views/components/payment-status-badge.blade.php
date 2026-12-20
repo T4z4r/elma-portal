@@ -1,8 +1,7 @@
 @php
     $normalizedPaymentStatus = \App\Support\PaymentStatus::normalize($status ?? '');
     $paymentStatusClass = match ($normalizedPaymentStatus) {
-        'SUCCESS' => 'status-success',
-        'ACCEPTED' => 'status-accepted',
+        'SUCCESS', 'ACCEPTED' => 'status-success',
         'PENDING', 'PROCESSING' => 'status-pending',
         'FAILED', 'REVERSED' => 'status-failed',
         default => 'status-neutral',
