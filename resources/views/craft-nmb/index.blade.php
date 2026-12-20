@@ -42,6 +42,12 @@
 </section>
 </div>
 <div class="tab-pane fade {{ request('section')==='invoices'?'show active':'' }}" id="nmb-invoices-pane" role="tabpanel" aria-labelledby="nmb-invoices-tab" tabindex="0">
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">Saved invoices</div><div class="value mt-2">{{ number_format($invoiceStats['count']) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">Craft settlement</div><div class="value mt-2 fs-5">TZS {{ number_format($invoiceStats['settlement'], 2) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">Total tax</div><div class="value mt-2 fs-5">TZS {{ number_format($invoiceStats['tax'], 2) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">Total amount due</div><div class="value mt-2 fs-5">TZS {{ number_format($invoiceStats['payable'], 2) }}</div></div></div>
+</div>
 <section class="panel p-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><h3 class="h6 fw-bold mb-1">Previous Craft-to-NMB invoices</h3><div class="small-muted">Saved invoice snapshots for completed periods.</div></div><span class="badge text-bg-light border">{{ number_format($invoices->total()) }} invoices</span></div>
     <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Invoice</th><th>Period</th><th>Issued</th><th class="text-end">Successful transactions</th><th class="text-end">Craft settlement</th><th class="text-end">Tax</th><th class="text-end">Amount due</th><th class="text-end">Actions</th></tr></thead><tbody>

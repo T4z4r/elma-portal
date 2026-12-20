@@ -2,6 +2,12 @@
 @section('title', 'Client Invoices')
 @section('heading', 'Client Invoices')
 @section('content')
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">All client invoices</div><div class="value mt-2">{{ number_format($stats['total']) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">Awaiting review</div><div class="value mt-2">{{ number_format($stats['submitted']) }}</div><div class="small-muted mt-1">TZS {{ number_format($stats['submitted_amount'], 2) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">Paid</div><div class="value mt-2">{{ number_format($stats['paid']) }}</div><div class="small-muted mt-1">TZS {{ number_format($stats['paid_amount'], 2) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="label">Not paid</div><div class="value mt-2">{{ number_format($stats['unpaid']) }}</div><div class="small-muted mt-1">TZS {{ number_format($stats['unpaid_amount'], 2) }}</div></div></div>
+</div>
 <section class="panel p-3">
     <form method="GET" class="row g-2 align-items-end mb-3">
         <div class="col-sm-4"><label class="form-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="submitted" @selected($status==='submitted')>Submitted</option><option value="unpaid" @selected($status==='unpaid')>Not paid</option><option value="paid" @selected($status==='paid')>Paid</option><option value="all" @selected($status==='all')>All</option></select></div>

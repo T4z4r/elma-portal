@@ -5,6 +5,12 @@
     <div><h1 class="h4 fw-bold mb-1">Invoices</h1><div class="small-muted">Submit invoices for Craft to review and confirm payment.</div></div>
     <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#submitInvoiceModal"><i class="bi bi-plus-lg me-1"></i>Submit invoice</button>
 </div>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="metric"><div class="metric-label">All submitted invoices</div><div class="metric-value">{{ number_format($stats['total']) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="metric-label">Awaiting review</div><div class="metric-value">{{ number_format($stats['submitted']) }}</div><div class="small-muted mt-1">TZS {{ number_format($stats['submitted_amount'], 2) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="metric-label">Paid invoices</div><div class="metric-value">{{ number_format($stats['paid']) }}</div><div class="small-muted mt-1">TZS {{ number_format($stats['paid_amount'], 2) }}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="metric"><div class="metric-label">Not paid</div><div class="metric-value">{{ number_format($stats['unpaid']) }}</div><div class="small-muted mt-1">TZS {{ number_format($stats['unpaid_amount'], 2) }}</div></div></div>
+</div>
 <div class="modal fade" id="submitInvoiceModal" tabindex="-1" aria-labelledby="submitInvoiceModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
     <form method="POST" action="{{ route('client.submitted-invoices.store') }}" enctype="multipart/form-data">@csrf

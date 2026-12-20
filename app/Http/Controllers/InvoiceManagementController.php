@@ -48,6 +48,15 @@ class InvoiceManagementController extends Controller
             }
         }
 
+        $stats = [
+            'count' => $records->count(),
+            'amount' => (float) $records->sum('amount'),
+            'client_count' => $records->where('type', 'client')->count(),
+            'client_amount' => (float) $records->where('type', 'client')->sum('amount'),
+            'craft_count' => $records->where('type', 'craft-nmb')->count(),
+            'craft_amount' => (float) $records->where('type', 'craft-nmb')->sum('amount'),
+        ];
+
         if ($search !== '') {
             $needle = mb_strtolower($search);
             $records = $records->filter(fn (array $row) => str_contains(mb_strtolower(implode(' ', [
@@ -65,7 +74,7 @@ class InvoiceManagementController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        return view('invoice-register.index', compact('invoices', 'type', 'search'));
+        return view('invoice-register.index', compact('invoices', 'type', 'search', 'stats'));
     }
 
     public function edit(string $type, int $invoice)

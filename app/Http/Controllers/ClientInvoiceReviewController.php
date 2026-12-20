@@ -19,6 +19,18 @@ class ClientInvoiceReviewController extends Controller
         ]);
         $status = $filters['status'] ?? 'all';
         $search = trim((string) ($filters['search'] ?? ''));
+        $statusTotals = ClientSubmittedInvoice::query()
+            ->selectRaw('status, COUNT(*) as invoice_count, SUM(amount) as amount_total')
+            ->groupBy('status')->get()->keyBy('status');
+        $stats = [
+            'total' => (int) $statusTotals->sum('invoice_count'),
+            'submitted' => (int) ($statusTotals->get('submitted')->invoice_count ?? 0),
+            'submitted_amount' => (float) ($statusTotals->get('submitted')->amount_total ?? 0),
+            'paid' => (int) ($statusTotals->get('paid')->invoice_count ?? 0),
+            'paid_amount' => (float) ($statusTotals->get('paid')->amount_total ?? 0),
+            'unpaid' => (int) ($statusTotals->get('unpaid')->invoice_count ?? 0),
+            'unpaid_amount' => (float) ($statusTotals->get('unpaid')->amount_total ?? 0),
+        ];
         $invoices = ClientSubmittedInvoice::query()
             ->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
@@ -29,7 +41,7 @@ class ClientInvoiceReviewController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('client-invoice-review.index', compact('invoices', 'status', 'search'));
+        return view('client-invoice-review.index', compact('invoices', 'status', 'search', 'stats'));
     }
 
     public function show(ClientSubmittedInvoice $invoice)

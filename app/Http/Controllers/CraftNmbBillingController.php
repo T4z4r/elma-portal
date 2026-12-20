@@ -74,11 +74,18 @@ class CraftNmbBillingController extends Controller
 
         $currentInvoice = CraftNmbInvoice::query()->where('period_type', $periodType)->where('period_key', $period)->first();
         $invoices = CraftNmbInvoice::query()->latest()->paginate(15);
+        $savedInvoices = CraftNmbInvoice::query()->get(['statement']);
+        $invoiceStats = [
+            'count' => $savedInvoices->count(),
+            'settlement' => (float) $savedInvoices->sum(fn (CraftNmbInvoice $invoice) => (float) data_get($invoice->statement, 'subtotal', 0)),
+            'tax' => (float) $savedInvoices->sum(fn (CraftNmbInvoice $invoice) => (float) data_get($invoice->statement, 'taxAmount', 0)),
+            'payable' => (float) $savedInvoices->sum(fn (CraftNmbInvoice $invoice) => (float) data_get($invoice->statement, 'netPayable', 0)),
+        ];
 
         return view('craft-nmb.index', compact(
             'periodType', 'period', 'periodLabel', 'start', 'end', 'service', 'status',
             'transactions', 'breakdowns', 'totalRecords', 'page', 'lastPage',
-            'previousUrl', 'nextUrl', 'error', 'currentInvoice', 'invoices'
+            'previousUrl', 'nextUrl', 'error', 'currentInvoice', 'invoices', 'invoiceStats'
         ));
     }
 
