@@ -101,6 +101,7 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
         Route::post('/clients/{clientId}/users', [ClientUserController::class, 'store'])->where('clientId', '[^/]+')->name('clients.users.store');
         Route::put('/clients/{clientId}/users/{clientUser}', [ClientUserController::class, 'update'])->where('clientId', '[^/]+')->name('clients.users.update');
         Route::post('/clients/{clientId}/users/{clientUser}/enable-login', [ClientUserController::class, 'enableLogin'])->where('clientId', '[^/]+')->name('clients.users.enable-login');
+        Route::put('/clients/{clientId}/users/{clientUser}/reset-password', [ClientUserController::class, 'resetPassword'])->where('clientId', '[^/]+')->name('clients.users.password.reset');
     });
     Route::get('/client-portfolio', fn (\Illuminate\Http\Request $request) => redirect()->route('clients.index', $request->query()))->middleware('can:clients.view')->name('clients.portfolio');
     Route::get('/billing', [BillingController::class, 'index'])->middleware('can:billing.view')->name('billing.index');

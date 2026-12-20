@@ -73,4 +73,22 @@ class ClientUserController extends Controller
 
         return back()->with('success', 'Client portal login enabled. The user must change the temporary password on first sign-in.');
     }
+
+    public function resetPassword(Request $request, string $clientId, ClientUser $clientUser, AuditService $audit)
+    {
+        abort_unless($clientUser->client_id === $clientId, 404);
+        abort_unless($clientUser->login_enabled, 404);
+
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+        ]);
+
+        $clientUser->forceFill([
+            'password' => Hash::make($data['password']),
+            'password_change_required' => true,
+        ])->save();
+        $audit->record($request, 'client_user.password_reset', true, 'client_user', (string) $clientUser->id, 'Reset client portal password for client '.$clientId.'.');
+
+        return back()->with('success', 'Client portal password reset. The user must change the temporary password at next sign-in.');
+    }
 }
