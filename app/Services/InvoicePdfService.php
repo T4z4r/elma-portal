@@ -62,6 +62,10 @@ class InvoicePdfService
             if (!empty($billedTo['email'])) $lines[] = 'Email: '.$billedTo['email'];
             if (!empty($billedTo['phone'])) $lines[] = 'Phone: '.$billedTo['phone'];
             $lines[] = 'Billing period: '.$invoice->period;
+            if ($statement['invoiceProvisional'] ?? false) {
+                $asOf = !empty($statement['invoiceAsOf']) ? \Carbon\CarbonImmutable::parse($statement['invoiceAsOf'])->format('d M Y') : $invoice->updated_at->format('d M Y');
+                $lines[] = 'RUNNING INVOICE - figures through '.$asOf.'; regenerate to include later transactions.';
+            }
             $lines[] = '';
             $lines[] = 'SERVICE SUMMARY';
             $lines[] = 'Service | Successful transactions | Commission (TZS)';

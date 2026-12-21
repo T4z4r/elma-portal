@@ -41,6 +41,10 @@ class BillingInvoiceController extends Controller
             return back()->withErrors(['invoice' => 'The statement could not be refreshed. No invoice was generated.']);
         }
 
+        $isProvisional = $period === now()->format('Y-m');
+        $statement['invoiceProvisional'] = $isProvisional;
+        $statement['invoiceAsOf'] = $isProvisional ? now()->toDateString() : null;
+
         abort_if((int) ($statement['successfulTransactions'] ?? 0) < 1 || (float) ($statement['netPayable'] ?? 0) <= 0, 422, 'An invoice requires successful transactions and a positive net payable.');
 
         try {
@@ -85,7 +89,9 @@ class BillingInvoiceController extends Controller
         );
 
         $audit->record($request, 'billing.invoice.generate', true, 'billing_invoice', (string) $invoice->id, 'Generated invoice '.$invoice->invoice_number.'.');
-        return redirect()->route('billing.invoices.show', $invoice)->with('success', 'Invoice generated.');
+        return redirect()->route('billing.invoices.show', $invoice)->with('success', $isProvisional
+            ? 'Running invoice generated through '.now()->format('d M Y').'. Regenerate it as more transactions arrive.'
+            : 'Invoice generated.');
     }
 
     public function show(BillingInvoice $invoice)
