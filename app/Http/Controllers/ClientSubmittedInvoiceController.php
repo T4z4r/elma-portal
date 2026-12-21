@@ -156,6 +156,17 @@ class ClientSubmittedInvoiceController extends Controller
         return $this->download($invoice);
     }
 
+    public function destroyInternal(Request $request, ClientSubmittedInvoice $invoice, AuditService $audit)
+    {
+        $number = $invoice->invoice_number;
+        $id = (string) $invoice->id;
+        Storage::disk('local')->delete($invoice->attachment_path);
+        $invoice->delete();
+        $audit->record($request, 'client_invoice.deleted_by_admin', true, 'client_submitted_invoice', $id, 'Internal administrator deleted client-submitted invoice '.$number.'.');
+
+        return redirect()->route('client-invoice-review.index')->with('success', 'Client invoice deleted.');
+    }
+
     private function ensureClientCanManage(ClientSubmittedInvoice $invoice, string $clientId): void
     {
         abort_unless((string) $invoice->client_id === (string) $clientId, 404);

@@ -88,6 +88,7 @@ Route::middleware(['auth', 'portal.admin', 'portal.password-change'])->group(fun
         Route::get('/{invoice}', [ClientInvoiceReviewController::class, 'show'])->name('show');
         Route::get('/{invoice}/attachment', [ClientSubmittedInvoiceController::class, 'attachmentForInternal'])->name('attachment');
         Route::patch('/{invoice}/status', [ClientInvoiceReviewController::class, 'updateStatus'])->name('status');
+        Route::delete('/{invoice}', [ClientSubmittedInvoiceController::class, 'destroyInternal'])->name('destroy');
     });
     Route::middleware('can:billing.view')->prefix('craft-to-nmb')->name('craft-nmb.')->group(function () {
         Route::get('/', [CraftNmbBillingController::class, 'index'])->name('index');
