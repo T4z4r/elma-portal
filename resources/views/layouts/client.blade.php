@@ -62,7 +62,7 @@
     <main class="client-main">
         <header class="client-topbar px-3 px-lg-4 py-2 d-flex justify-content-between align-items-center">
             <div class="fw-bold d-none d-sm-block">Elma Client Portal</div>
-            <div class="ms-auto d-flex align-items-center gap-3"><span class="small">{{ auth('client')->user()?->name }}</span><form method="POST" action="{{ route('client.logout') }}">@csrf<button class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right me-1"></i>Sign out</button></form></div>
+            <div class="ms-auto d-flex align-items-center gap-3"><span class="small">{{ auth('client')->user()?->name }}</span><form method="POST" action="{{ route('client.logout') }}" data-confirm="Are you sure you want to sign out of the client portal?" data-confirm-title="Sign out?" data-confirm-button="Sign out" data-confirm-icon="question" data-confirm-color="#2784c7">@csrf<button class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right me-1"></i>Sign out</button></form></div>
         </header>
         <div class="client-content">
             @if(session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>@endif
