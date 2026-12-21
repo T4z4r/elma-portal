@@ -66,6 +66,8 @@ class ClientPortalController extends Controller
         $totalRecords = 0;
         $error = null;
         $previousUrl = $nextUrl = null;
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $lastPage = 1;
 
         try {
             $gatewayFilters = $filters;
@@ -73,7 +75,7 @@ class ClientPortalController extends Controller
             $payments = is_array($result['payments'] ?? null) ? $result['payments'] : [];
             $totalRecords = max(0, (int) ($result['totalRecords'] ?? count($payments)));
             $lastPage = max(1, (int) ceil($totalRecords / $filters['pageSize']));
-            $page = min((int) $filters['page'], $lastPage);
+            $page = min($page, $lastPage);
             $filters['page'] = $page;
             if ($page !== (int) ($request->input('page', 1))) {
                 $gatewayFilters['page'] = $page;
@@ -85,10 +87,19 @@ class ClientPortalController extends Controller
         } catch (Throwable $exception) {
             report($exception);
             $error = 'Your transactions could not be loaded. Please try again later or contact your client administrator.';
+            $page = 1;
+            $lastPage = 1;
         }
 
         $breakdowns = $feeBreakdown->forPayments($payments);
-        return view('client.transactions', compact('payments', 'breakdowns', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl'));
+        $successfulPayments = collect($payments)->filter(fn ($payment) => PaymentStatus::isSuccessful($payment['status'] ?? ''));
+        $stats = [
+            'successful' => $successfulPayments->count(),
+            'successful_amount' => (float) $successfulPayments->sum(fn ($payment) => (float) ($payment['amount'] ?? 0)),
+            'transaction_fees' => (float) $successfulPayments->sum(fn ($payment) => (float) ($payment['transactionFee'] ?? 0)),
+        ];
+        $paginationPages = range(max(1, $page - 2), min($lastPage, $page + 2));
+        return view('client.transactions', compact('payments', 'breakdowns', 'filters', 'totalRecords', 'error', 'previousUrl', 'nextUrl', 'page', 'lastPage', 'paginationPages', 'stats'));
     }
 
     public function downloadTransactionsPdf(Request $request, GatewayApiService $gateway, ReferenceFeeBreakdownService $feeBreakdown)
