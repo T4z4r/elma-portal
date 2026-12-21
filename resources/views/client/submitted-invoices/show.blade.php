@@ -3,7 +3,7 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div><h1 class="h4 fw-bold mb-1">Invoice {{ $invoice->invoice_number }}</h1><div class="small-muted">Submitted invoice details and payment status.</div></div>
-    <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ route('client.submitted-invoices.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to invoices</a><a class="btn btn-primary" href="{{ route('client.submitted-invoices.attachment', $invoice) }}"><i class="bi bi-download me-1"></i>Download attachment</a></div>
+    <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{{ route('client.submitted-invoices.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to invoices</a><a class="btn btn-primary" href="{{ route('client.submitted-invoices.attachment', $invoice) }}"><i class="bi bi-download me-1"></i>Download attachment</a><form method="POST" action="{{ route('client.submitted-invoices.destroy', $invoice) }}" data-confirm="Delete invoice {{ $invoice->invoice_number }}? This cannot be undone." data-confirm-title="Delete invoice" data-confirm-button="Delete" data-confirm-icon="warning" data-confirm-color="#dc3545">@csrf @method('DELETE')<button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Delete invoice</button></form></div>
 </div>
 <div class="row g-3">
     <div class="col-lg-7"><section class="panel p-3 h-100"><h2 class="h6 fw-bold mb-3">Invoice information</h2><dl class="row mb-0">

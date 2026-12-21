@@ -44,10 +44,10 @@
             <a class="btn btn-sm btn-outline-primary" href="{{ route('client.submitted-invoices.attachment', $invoice) }}" title="Download attachment"><i class="bi bi-download"></i></a>
             @if($invoice->status==='submitted' && !$invoice->confirmed_at)
                 <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#editInvoice{{ $invoice->id }}" title="Edit invoice"><i class="bi bi-pencil"></i></button>
-                <form method="POST" action="{{ route('client.submitted-invoices.destroy', $invoice) }}" class="d-inline" data-confirm="Delete invoice {{ $invoice->invoice_number }}? This cannot be undone." data-confirm-title="Delete invoice" data-confirm-button="Delete">@csrf
-                    @method('DELETE')<button class="btn btn-sm btn-outline-danger" title="Delete invoice"><i class="bi bi-trash"></i></button>
-                </form>
             @endif
+            <form method="POST" action="{{ route('client.submitted-invoices.destroy', $invoice) }}" class="d-inline" data-confirm="Delete invoice {{ $invoice->invoice_number }}? This cannot be undone." data-confirm-title="Delete invoice" data-confirm-button="Delete">@csrf
+                @method('DELETE')<button class="btn btn-sm btn-outline-danger" title="Delete invoice" aria-label="Delete invoice"><i class="bi bi-trash"></i></button>
+            </form>
         </td></tr>
     @empty<tr><td colspan="8" class="text-center text-secondary py-4">You have not submitted any invoices yet.</td></tr>@endforelse
     </tbody></table></div>
