@@ -44,6 +44,9 @@
         .sidebar-brand-logo{display:block;width:116px;max-width:100%;height:auto;object-fit:contain;object-position:left center}
         .page-titlebar{background:#e1e2e3;border-bottom:1px solid #c6c8ca}
         .small-muted{color:var(--muted);font-size:.8rem}
+        .service-badge{padding:.32rem .55rem;border:1px solid transparent;border-radius:.35rem;font-size:.68rem;font-weight:750;letter-spacing:.04em}
+        .service-gepg{color:#165c91;background:#e7f1f9;border-color:#c6dfef}
+        .service-luku{color:#137166;background:#e5f5f1;border-color:#bee6dc}
         .page-loader{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;background:rgba(36,43,49,.46);backdrop-filter:blur(2px)}
         .page-loader.is-visible{display:flex}
         .page-loader-card{display:flex;align-items:center;gap:.8rem;padding:1rem 1.25rem;border-radius:.45rem;background:#fff;box-shadow:0 10px 35px rgba(0,0,0,.22);font-weight:600;color:#343b40}
